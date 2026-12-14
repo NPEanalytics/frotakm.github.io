@@ -156,7 +156,7 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
 <input type="file" id="arq" accept=".xlsx,.xlsm,.xls" hidden>
 <dialog id="tokDlg" aria-labelledby="tokT">
  <h3 id="tokT">Modo editor</h3>
- <p>Cole o token do GitHub com <b>Contents: Read and write</b> no repositório NPEanalytics/frotakm.github.io. Ele fica guardado só neste navegador; sem ele ninguém consegue atualizar os dados.</p>
+ <p>Cole o token do GitHub com <b>Contents: Read and write</b> no repositório <b id="tokRepo"></b>. Ele fica guardado só neste navegador; sem ele ninguém consegue atualizar os dados.</p>
  <label for="tokIn">Token</label><input type="password" id="tokIn" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
  <p class="tok-err" id="tokErr" hidden></p>
  <div class="dlg-acts"><button type="button" class="btn" id="tokCancel">Cancelar</button><button type="button" class="btn dlg-ok" id="tokOk">Entrar</button></div>
@@ -340,7 +340,9 @@ menuBtn.onclick=e=>{e.stopPropagation();setMenu(menuPanel.hidden)};
 menuPanel.addEventListener('click',()=>setMenu(false));
 document.addEventListener('click',e=>{if(!menuPanel.hidden&&!menuPanel.contains(e.target))setMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
-const GH={repo:'NPEanalytics/frotakm.github.io',branch:'main',chave:'painel-frota-gh-token',arq:'dados.json'};
+// repositório descoberto pelo endereço do site (usuario.github.io/repositorio/), assim renomear o repositório não quebra a publicação
+const GH_REPO=(()=>{const h=location.hostname.match(/^([^.]+)\.github\.io$/i),seg=location.pathname.split('/').filter(Boolean)[0];return h?h[1]+'/'+(seg&&!/\.html?$/i.test(seg)?seg:h[1]+'.github.io'):'NPEanalytics/frotakm.github.io'})();
+const GH={repo:GH_REPO,branch:'main',chave:'painel-frota-gh-token',arq:'dados.json'};
 function ghTok(){try{return localStorage.getItem(GH.chave)||''}catch(_){return ''}}
 function editorUI(){const ed=!!ghTok();$('#pub').hidden=!ed;$('#pubSair').hidden=!ed;$('#pubEntrar').hidden=ed}
 async function gh(path,opt={},tok=ghTok()){
@@ -354,7 +356,7 @@ async function publicar(txt){let sha;
  const corpo={message:'Atualiza '+GH.arq+' (botão Atualizar dados)',content:b64(txt),branch:GH.branch};if(sha)corpo.sha=sha;
  return (await gh('/contents/'+GH.arq,{method:'PUT',body:JSON.stringify(corpo)})).commit.sha.slice(0,7)}
 const dlg=$('#tokDlg');
-$('#pubEntrar').onclick=()=>{$('#tokIn').value='';$('#tokErr').hidden=true;dlg.showModal()};
+$('#pubEntrar').onclick=()=>{$('#tokRepo').textContent=GH.repo;$('#tokIn').value='';$('#tokErr').hidden=true;dlg.showModal()};
 $('#tokCancel').onclick=()=>dlg.close();
 $('#tokOk').onclick=async()=>{const t=$('#tokIn').value.trim(),er=$('#tokErr');if(!t)return;er.hidden=true;
  try{const r=await gh('',{},t);if(!r.permissions||!r.permissions.push)throw new Error('o token não tem permissão de escrita no repositório');
