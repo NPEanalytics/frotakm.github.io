@@ -7,17 +7,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>try{var t=localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
-<meta name="theme-color" content="#00776b">
+<meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" crossorigin="anonymous">
 <style>
 /* Mesmo layout do Dashboard NPE: faixa verde com filtros, abas, grade de cartões brancos sobre fundo claro */
-:root{--bg:#e6f4e3;--card:#ffffff;--ink:#1d2b2f;--muted:#5b6c71;--line:#d5dcdd;--head:#00776b;--head-ink:#ffffff;
---teal:#00776b;--teal2:#3fb3a6;--amber:#e9a912;--navy:#1d2a5d;--blue:#2c7bb8;--green:#2e9a5a;--grey:#8d9a9f;--lgrey:#c9d1d3;--red:#c9382e;--track:#e6ebec;--shadow:0 1px 2px rgba(10,40,40,.08);
+:root{--bg:#eceff6;--card:#ffffff;--ink:#1e212e;--muted:#5c6070;--line:#d5d7dd;--head:#324587;--head-ink:#ffffff;
+--teal:#324587;--teal2:#6f84cf;--amber:#e9a912;--navy:#1d2a5d;--blue:#2c7bb8;--green:#2e9a5a;--grey:#8c91a6;--lgrey:#c7c9d0;--red:#c9382e;--track:#e6e7ec;--shadow:0 1px 2px rgba(20,30,70,.08);
 --font:'Barlow',system-ui,sans-serif;--disp:'Barlow Condensed','Barlow','Arial Narrow',system-ui,sans-serif}
-:root[data-theme="dark"]{--bg:#101719;--card:#192326;--ink:#e5eeef;--muted:#9fb0b5;--line:#2b383c;--head:#0a5a52;--teal:#33b5a6;--teal2:#6fd0c4;--amber:#f0b83a;--navy:#7f93e0;--blue:#58a6dc;--green:#4cc17f;--grey:#8d9a9f;--lgrey:#4b5a5f;--red:#ec6a5f;--track:#26343a;--shadow:none;color-scheme:dark}
+:root[data-theme="dark"]{--bg:#101219;--card:#1a1c25;--ink:#e6e7ee;--muted:#a0a4b4;--line:#2c2f3b;--head:#263570;--teal:#8fa3e8;--teal2:#b3c1f2;--amber:#f0b83a;--navy:#4a5fb0;--blue:#58a6dc;--green:#4cc17f;--grey:#9498a8;--lgrey:#41465d;--red:#ec6a5f;--track:#272b39;--shadow:none;color-scheme:dark}
 :root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;margin:0}
@@ -30,7 +30,9 @@ header{background:var(--head);color:var(--head-ink)}
 .fgroup{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto;align-items:flex-start}
 .filters{display:flex;gap:10px;flex-wrap:wrap}
 .anosel label{display:block;font-size:11px;font-weight:600;margin-bottom:2px;letter-spacing:.02em}
-.anosel select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit;min-width:170px;cursor:pointer}
+.anosel{display:flex;gap:10px;flex-wrap:wrap}.anosel>div{display:flex;flex-direction:column}
+.anosel select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit;min-width:92px;cursor:pointer}
+.anosel #semSel{min-width:170px}
 .btn{background:transparent;color:var(--head-ink);border:1px solid rgba(255,255,255,.55);border-radius:4px;padding:6px 12px;font:inherit;cursor:pointer;font-weight:500}
 .btn:hover{background:rgba(255,255,255,.14)}
 .theme-toggle{width:42px;height:38px;display:flex;align-items:center;justify-content:center;font-size:20px;padding:0;flex:0 0 42px}
@@ -68,7 +70,7 @@ nav.tabs a.on{color:var(--teal);border-bottom-color:var(--teal);font-weight:600}
 #tokDlg .tok-err{color:var(--red);margin:8px 0 0}
 #tokDlg .dlg-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #tokDlg .btn{color:var(--ink);border-color:var(--line)}
-#tokDlg .dlg-ok{background:var(--teal);color:#fff;border-color:var(--teal)}
+#tokDlg .dlg-ok{background:var(--head);color:#fff;border-color:var(--head)}
 main{padding-block:14px 24px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .card{background:var(--card);border-radius:8px;box-shadow:var(--shadow);padding:14px 16px;min-width:0}
 .card h3{margin:0 0 10px;font-family:var(--disp);font-size:15px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -86,7 +88,7 @@ main{padding-block:14px 24px;display:grid;grid-template-columns:repeat(12,minmax
 .chart.clk{cursor:pointer}
 .tw{overflow:auto;max-height:420px;border-radius:4px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th{background:var(--teal);color:#fff;text-align:left;padding:7px 10px;position:sticky;top:0;z-index:2;white-space:nowrap;font-weight:600}
+th{background:var(--head);color:#fff;text-align:left;padding:7px 10px;position:sticky;top:0;z-index:2;white-space:nowrap;font-weight:600}
 td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 td.n,th.n{text-align:right}
 td.wrap{white-space:normal;min-width:160px}
@@ -213,11 +215,19 @@ function juntar(base,novas){const m=new Map((base.semanas||[]).map(s=>[s.ini||''
  return {atualizado:new Date().toISOString().slice(0,19),semanas:[...m.values()].sort((a,b)=>(a.ini||'').localeCompare(b.ini||''))}}
 
 /* ---------- estado e filtros ---------- */
-let RAW=null,DB=null,SRC='',SEM=null; // SEM: label da semana ou '*' (todas)
+let RAW=null,DB=null,SRC='';
+/* Período: Ano, Mês e Semana ('*' = todos). A semana entra no mês e no ano da sua data de início. */
+const PER={ano:'*',mes:'*',sem:'*'};
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const sAno=s=>(s.ini||'').slice(0,4),sMes=s=>(s.ini||'').slice(5,7);
+const semsPer=(ign)=>DB.semanas.filter(s=>(PER.ano==='*'||sAno(s)===PER.ano)&&(PER.mes==='*'||sMes(s)===PER.mes)&&(ign==='sem'||PER.sem==='*'||s.label===PER.sem));
+let MULTI=false; // período com mais de uma semana: KM somados
+function perTxt(){if(PER.sem!=='*')return PER.sem;const m=PER.mes!=='*'?MESES[+PER.mes-1]:'';if(m)return m+(PER.ano!=='*'?'/'+PER.ano:' (todos os anos)');return PER.ano!=='*'?'Ano '+PER.ano:'Todas as semanas'}
+function perUltima(){const u=DB.semanas[DB.semanas.length-1];if(u){PER.ano=sAno(u)||'*';PER.mes=sMes(u)||'*';PER.sem=u.label}else{PER.ano=PER.mes=PER.sem='*'}}
 const F={placa:new Set(),resp:new Set()};
 const DIMS=[{k:'placa',n:'Placa'},{k:'resp',n:'Responsável'}];
 const okF=(r,ign)=>DIMS.every(d=>d.k===ign||!F[d.k].size||F[d.k].has(r[d.k]));
-const regsSem=()=>SEM==='*'?DB.semanas.flatMap(s=>s.registros):(DB.semanas.find(s=>s.label===SEM)||{registros:[]}).registros;
+const regsSem=()=>semsPer().flatMap(s=>s.registros);
 const PAGES=[{id:'visao-geral',name:'Visão Geral',fn:pgGeral}];let page=PAGES[0];
 
 /* ---------- gráficos (ECharts) ---------- */
@@ -230,6 +240,7 @@ function ch(h,opt){const clk=opt.click;if(clk){opt=Object.assign({},opt);delete 
  return `<div class="chart${clk?' clk':''}" id="${id}" style="height:${h}px"></div>`}
 const ax=(extra={})=>Object.assign({axisLine:{lineStyle:{color:C.line}},axisTick:{show:false},axisLabel:{color:C.muted},splitLine:{lineStyle:{color:C.line,type:'dashed'}}},extra);
 const narrow=()=>window.innerWidth<720;
+const escuro=()=>document.documentElement.dataset.theme==='dark';
 const card=(cls,t,body)=>`<section class="card ${cls}">${t?`<h3>${t}</h3>`:''}${body}</section>`;
 const kpi=(v,l,cls='',sub='')=>`<div class="kpi"><b class="${cls}">${v}</b><span>${l}</span>${sub?`<em>${sub}</em>`:''}</div>`;
 const togg=(k,v)=>{F[k].has(v)?F[k].delete(v):F[k].add(v);draw()};
@@ -237,7 +248,7 @@ const ST_COR=()=>({'OK':C.teal,'Verificar KM':C.red,'Sem leitura':C.amber});
 
 /* ---------- página: Visão Geral ---------- */
 function pgGeral(){
- const todos=regsSem(),R=todos.filter(r=>okF(r));
+ const SP=semsPer();MULTI=SP.length!==1;const todos=SP.flatMap(s=>s.registros),R=todos.filter(r=>okF(r));
  if(!R.length)return card('c12','','<div class="empty">Nenhum veículo para os filtros escolhidos.</div>');
  const ok=R.filter(r=>r.st==='OK'),tot=sum(ok,r=>r.km),media=ok.length?tot/ok.length:NaN;
  // por placa (somando semanas quando "Todas")
@@ -245,10 +256,10 @@ function pgGeral(){
  const P=Object.values(porP).sort((a,b)=>b.km-a.km);
  const top=P[0];const pend=R.filter(r=>r.st!=='OK');
  const nSem=uniq(R.map(r=>r.sem)).length;
- const k1=card('c12','Indicadores da semana'+(SEM==='*'?' <small>(todas as semanas somadas)</small>':` <small>${esc(SEM)}</small>`),`<div class="kpis">
+ const k1=card('c12',(MULTI?'Indicadores do período':'Indicadores da semana')+` <small>${esc(perTxt())}${MULTI?' · '+SP.length+' semanas somadas':''}</small>`,`<div class="kpis">
   ${kpi(fmt(uniq(R.map(r=>r.placa)).length),'Veículos cadastrados')}
   ${kpi(fmt(ok.length),'Com KM rodados preenchido',ok.length<R.length?'':'ok',ok.length<R.length?pct(ok.length/R.length)+' da frota':'100% da frota')}
-  ${kpi(fmt(tot),'Total de KM rodados','',SEM==='*'&&nSem>1?nSem+' semanas':'')}
+  ${kpi(fmt(tot),'Total de KM rodados','',MULTI&&nSem>1?nSem+' semanas':'')}
   ${kpi(fmt(media),'Média de KM por registro')}
   ${kpi(top?esc(top.placa):'–','Maior rodagem','',top?fmt(top.km)+' km · '+esc(top.resp):'')}
   ${kpi(fmt(pend.length),'Pendências (verificar / sem leitura)',pend.length?'neg':'ok')}
@@ -262,43 +273,53 @@ function pgGeral(){
   yAxis:ax({type:'value',axisLabel:{color:C.muted,formatter:v=>nf.format(v)}}),
   series:[{type:'bar',barMaxWidth:34,data:P.map(p=>({value:p.km,itemStyle:{color:p.pend?C.red:(F.placa.has(p.placa)?C.amber:C.teal),borderRadius:[3,3,0,0]}})),
    label:{show:!narrow(),position:'top',color:C.ink,fontSize:11,formatter:p=>p.value?nf.format(p.value):''},
-   markLine:isNaN(media)||SEM==='*'?undefined:{symbol:'none',silent:true,lineStyle:{color:C.amber,type:'dashed',width:2},label:{color:C.amber,formatter:'Média '+fmt(media)+' km',position:'insideEndTop'},data:[{yAxis:media}]}}],
+   markLine:isNaN(media)||MULTI?undefined:{symbol:'none',silent:true,lineStyle:{color:C.amber,type:'dashed',width:2},label:{color:C.amber,formatter:'Média '+fmt(media)+' km',position:'insideEndTop'},data:[{yAxis:media}]}}],
   click:p=>togg('placa',p.name)}));
  // faixas
- const fx=FAIXAS.map(f=>({name:f.n,value:0,pl:[]}));P.filter(p=>p.n).forEach(p=>{const km=SEM==='*'?p.km/p.n:p.km;const i=FAIXAS.findIndex(f=>km<=f.max);fx[i].value++;fx[i].pl.push(p.placa)});
- const semL=P.filter(p=>!p.n).length;if(semL)fx.push({name:'Sem leitura',value:semL,pl:P.filter(p=>!p.n).map(p=>p.placa)});
- const donut=card('c4','Veículos por faixa de rodagem'+(SEM==='*'?' <small>média semanal</small>':''),ch(260,{
-  color:[C.teal2,C.teal,C.navy,C.amber,C.lgrey],
-  tooltip:{trigger:'item',formatter:p=>`<b>${esc(p.name)}</b><br>${p.value} veículo(s) · ${p.percent}%<br><span style="color:${C.muted}">${esc(fx[p.dataIndex].pl.join(', '))}</span>`},
+ const FXC=(escuro()?['#4a5fb0','#8fa3e8','#d6ddf7',C.amber]:['#b3c1f2','#6f84cf','#324587',C.amber]);
+ const FXT=escuro()?['#fff','#1a1c25','#1a1c25','#1a1c25']:['#1e212e','#fff','#fff','#1e212e'];
+ const fx=FAIXAS.map((f,i)=>({name:f.n,value:0,pl:[],itemStyle:{color:FXC[i]},label:{color:FXT[i]}}));P.filter(p=>p.n).forEach(p=>{const km=MULTI?p.km/p.n:p.km;const i=FAIXAS.findIndex(f=>km<=f.max);fx[i].value++;fx[i].pl.push(p.placa)});
+ const semL=P.filter(p=>!p.n).length;if(semL)fx.push({name:'Sem leitura',itemStyle:{color:C.lgrey},value:semL,pl:P.filter(p=>!p.n).map(p=>p.placa)});
+ const donut=card('c4','Veículos por faixa de rodagem'+(MULTI?' <small>média semanal</small>':''),ch(260,{
+  
+  tooltip:{trigger:'item',formatter:p=>`<b>${esc(p.name)}</b><br>${p.value} veículo(s) · ${p.percent}%<br><span style="color:${C.muted}">${esc(p.data.pl.join(', '))}</span>`},
   legend:{orient:narrow()?'horizontal':'vertical',[narrow()?'bottom':'right']:0,top:narrow()?undefined:'middle',textStyle:{color:C.ink},icon:'circle'},
   title:{text:String(P.length),subtext:'veículos',left:narrow()?'50%':'32%',top:narrow()?'33%':'center',textAlign:'center',itemGap:0,textStyle:{color:C.ink,fontSize:26,fontFamily:'Barlow Condensed, Barlow, sans-serif',fontWeight:600},subtextStyle:{color:C.muted,fontSize:12}},
   series:[{type:'pie',radius:narrow()?['42%','66%']:['52%','78%'],center:[narrow()?'50%':'32%',narrow()?'42%':'50%'],avoidLabelOverlap:true,label:{show:true,position:'inside',color:'#fff',fontWeight:600,formatter:p=>p.value||''},itemStyle:{borderColor:C.card,borderWidth:2},data:fx.filter(f=>f.value)}],
   }));
  // evolução semanal (todas as semanas, respeita filtros de placa/responsável)
- const ev=DB.semanas.map(s=>{const rs=s.registros.filter(r=>okF(r)&&r.st==='OK');return {l:s.label,tot:sum(rs,r=>r.km),n:rs.length}});
- const evo=card('c5','Evolução semanal do KM rodado',ch(260,{
+ const ev=semsPer('sem').map(s=>{const rs=s.registros.filter(r=>okF(r)&&r.st==='OK');return {l:s.label,tot:sum(rs,r=>r.km),n:rs.length}});
+ const evo=card('c5','Evolução semanal do KM rodado <small>'+esc(PER.mes!=='*'?MESES[+PER.mes-1]+(PER.ano!=='*'?'/'+PER.ano:''):PER.ano!=='*'?'Ano '+PER.ano:'todas as semanas')+' · clique na barra para '+(PER.sem!=='*'?'ver o período todo':'ver a semana')+'</small>',ch(260,{
   grid:{left:8,right:8,top:34,bottom:8,containLabel:true},
   legend:{top:0,textStyle:{color:C.ink},icon:'roundRect'},
   tooltip:{trigger:'axis',valueFormatter:v=>fmt(v)+' km'},
-  xAxis:ax({type:'category',data:ev.map(e=>e.l),splitLine:{show:false},axisLabel:{color:C.muted,fontSize:11}}),
+  xAxis:ax({type:'category',data:ev.map(e=>e.l),splitLine:{show:false},axisLabel:{color:C.muted,fontSize:11,interval:0,rotate:ev.length>3?30:0}}),
   yAxis:[ax({type:'value',axisLabel:{color:C.muted,formatter:v=>nf.format(v)}}),ax({type:'value',splitLine:{show:false},axisLabel:{color:C.muted,formatter:v=>nf.format(v)}})],
-  series:[{name:'Total KM',type:'bar',barMaxWidth:46,data:ev.map(e=>({value:e.tot,itemStyle:{color:e.l===SEM?C.amber:C.teal,borderRadius:[3,3,0,0]}})),label:{show:true,position:'insideTop',color:'#fff',fontWeight:600,formatter:p=>nf.format(p.value)}},
+  series:[{name:'Total KM',type:'bar',barMaxWidth:46,data:ev.map(e=>({value:e.tot,itemStyle:{color:e.l===PER.sem?C.amber:C.teal,borderRadius:[3,3,0,0]}})),label:{show:true,position:'insideTop',color:escuro()?'#1a1c25':'#fff',fontWeight:600,formatter:p=>nf.format(p.value)}},
    {name:'Média por veículo',type:'line',yAxisIndex:1,symbolSize:8,data:ev.map(e=>e.n?Math.round(e.tot/e.n):null),itemStyle:{color:C.navy},lineStyle:{width:2}}],
-  click:p=>{if(p.componentType==='series'){SEM=SEM===p.name?'*':p.name;draw()}}}));
+  click:p=>{if(p.componentType==='series'){PER.sem=PER.sem===p.name?'*':p.name;draw()}}}));
  // tabela detalhada
  const RS=R.slice().sort((a,b)=>(b.ini||'').localeCompare(a.ini||'')||((b.km??-1)-(a.km??-1)));const mx=Math.max(1,...RS.map(r=>r.km||0));
  const cor=ST_COR();
- const tb=card('c7','Detalhamento por veículo <small>clique na linha para filtrar</small>',`<div class="tw"><table><thead><tr>${SEM==='*'?'<th>Semana</th>':''}<th>Placa</th><th>Responsável / Motorista</th><th class="n">KM inicial</th><th class="n">KM final</th><th class="n">KM rodados</th><th class="n">% do total</th><th>Status</th><th>Observações</th><th>Conferido por</th></tr></thead><tbody>
-  ${RS.map(r=>`<tr data-p="${esc(r.placa)}">${SEM==='*'?`<td>${esc(r.sem)}</td>`:''}<td><b>${esc(r.placa)}</b></td><td>${esc(r.resp)}</td><td class="n">${fmt(r.ki)}</td><td class="n">${fmt(r.kf)}</td><td class="n">${fmt(r.km)}<span class="mini" style="width:${r.km?Math.round(r.km/mx*50):0}px"></span></td><td class="n">${r.km!=null&&tot?pct(r.km/tot):'–'}</td><td><span class="pill"><i style="background:${cor[r.st]}"></i>${r.st}</span></td><td class="wrap">${esc(r.obs)}</td><td>${esc(r.conf)}</td></tr>`).join('')}
-  <tr class="tot">${SEM==='*'?'<td></td>':''}<td>Total</td><td>${RS.length} registro(s)</td><td></td><td></td><td class="n">${fmt(tot)}</td><td class="n">${tot?'100%':'–'}</td><td>${pend.length?pend.length+' pendência(s)':'Tudo OK'}</td><td></td><td></td></tr>
+ const tb=card('c7','Detalhamento por veículo <small>clique na linha para filtrar</small>',`<div class="tw"><table><thead><tr>${MULTI?'<th>Semana</th>':''}<th>Placa</th><th>Responsável / Motorista</th><th class="n">KM inicial</th><th class="n">KM final</th><th class="n">KM rodados</th><th class="n">% do total</th><th>Status</th><th>Observações</th><th>Conferido por</th></tr></thead><tbody>
+  ${RS.map(r=>`<tr data-p="${esc(r.placa)}">${MULTI?`<td>${esc(r.sem)}</td>`:''}<td><b>${esc(r.placa)}</b></td><td>${esc(r.resp)}</td><td class="n">${fmt(r.ki)}</td><td class="n">${fmt(r.kf)}</td><td class="n">${fmt(r.km)}<span class="mini" style="width:${r.km?Math.round(r.km/mx*50):0}px"></span></td><td class="n">${r.km!=null&&tot?pct(r.km/tot):'–'}</td><td><span class="pill"><i style="background:${cor[r.st]}"></i>${r.st}</span></td><td class="wrap">${esc(r.obs)}</td><td>${esc(r.conf)}</td></tr>`).join('')}
+  <tr class="tot">${MULTI?'<td></td>':''}<td>Total</td><td>${RS.length} registro(s)</td><td></td><td></td><td class="n">${fmt(tot)}</td><td class="n">${tot?'100%':'–'}</td><td>${pend.length?pend.length+' pendência(s)':'Tudo OK'}</td><td></td><td></td></tr>
  </tbody></table></div>`);
  post.push(()=>document.querySelectorAll('#main tbody tr[data-p]').forEach(tr=>tr.onclick=()=>togg('placa',tr.dataset.p)));
  return k1+bar+donut+evo+tb}
 
 /* ---------- filtros do cabeçalho ---------- */
-function renderSem(){const opts=DB.semanas.map(s=>s.label);
- $('#semBox').innerHTML=`<label for="semSel">Semana</label><select id="semSel">${opts.slice().reverse().map(o=>`<option${o===SEM?' selected':''}>${esc(o)}</option>`).join('')}<option value="*"${SEM==='*'?' selected':''}>Todas as semanas</option></select>`;
- $('#semSel').onchange=e=>{SEM=e.target.value;draw()}}
+function renderSem(){
+ const opt=(v,t,sel)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(t)}</option>`;
+ const anos=uniq(DB.semanas.map(sAno).filter(Boolean)).sort().reverse();
+ const meses=uniq(DB.semanas.filter(s=>PER.ano==='*'||sAno(s)===PER.ano).map(sMes).filter(Boolean)).sort();
+ const sems=semsPer('sem').slice().reverse();
+ $('#semBox').innerHTML=`<div><label for="anoSel">Ano</label><select id="anoSel">${opt('*','Todos',PER.ano)}${anos.map(a=>opt(a,a,PER.ano)).join('')}</select></div>
+  <div><label for="mesSel">Mês</label><select id="mesSel">${opt('*','Todos',PER.mes)}${meses.map(m=>opt(m,MESES[+m-1],PER.mes)).join('')}</select></div>
+  <div><label for="semSel">Semana</label><select id="semSel">${opt('*','Todas',PER.sem)}${sems.map(s=>opt(s.label,s.label,PER.sem)).join('')}</select></div>`;
+ $('#anoSel').onchange=e=>{PER.ano=e.target.value;PER.mes='*';PER.sem='*';draw()};
+ $('#mesSel').onchange=e=>{PER.mes=e.target.value;PER.sem='*';draw()};
+ $('#semSel').onchange=e=>{PER.sem=e.target.value;draw()}}
 let ddOpen=null;
 function renderFilters(){const base=regsSem();
  $('#filters').innerHTML=DIMS.map(d=>{const vals=uniq(base.filter(r=>okF(r,d.k)).map(r=>r[d.k])).filter(Boolean).sort();const sel=F[d.k];
@@ -325,7 +346,7 @@ function draw(){if(!DB)return;
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(narrow()!==draw.n){draw.n=narrow();draw()}else charts.forEach(c=>c.resize())},150)});draw.n=narrow();
 addEventListener('hashchange',()=>{page=PAGES.find(p=>'#'+p.id===location.hash)||PAGES[0];draw()});
 
-function load(D,src){RAW=D;DB=prep(D);SRC=src;const ls=DB.semanas.map(s=>s.label);if(SEM!=='*'&&!ls.includes(SEM))SEM=ls[ls.length-1]||'*';draw()}
+function load(D,src){RAW=D;DB=prep(D);SRC=src;const ls=DB.semanas.map(s=>s.label);if(!PER.init||(PER.sem!=='*'&&!ls.includes(PER.sem))){PER.init=1;perUltima()}draw()}
 
 /* ---------- tema ---------- */
 const bgToggle=$('#bgToggle');
@@ -369,11 +390,12 @@ $('#prev').onclick=()=>{modoArq='prev';$('#arq').value='';$('#arq').click()};
 $('#arq').onchange=async e=>{const f=e.target.files[0];if(!f)return;toast('Lendo '+f.name+'...');
  try{const novas=lerPlanilha(await f.arrayBuffer());const D=juntar(RAW||{semanas:[]},novas);
   const ls=novas.map(s=>semLabel(s));
-  if(modoArq==='pub'){const txt=JSON.stringify(D,null,1);const c=await publicar(txt);TXT=txt;load(D,'publicado');SEM=ls[ls.length-1];draw();toast('Dados publicados ('+c+'). O site atualiza em 1 a 2 minutos.')}
-  else{load(D,'preview');SEM=ls[ls.length-1];draw();toast('Prévia carregada: '+ls.join(', ')+'. Nada foi publicado.')}}
+  if(modoArq==='pub'){const txt=JSON.stringify(D,null,1);const c=await publicar(txt);TXT=txt;load(D,'publicado');irSem(ls[ls.length-1]);toast('Dados publicados ('+c+'). O site atualiza em 1 a 2 minutos.')}
+  else{load(D,'preview');irSem(ls[ls.length-1]);toast('Prévia carregada: '+ls.join(', ')+'. Nada foi publicado.')}}
  catch(err){console.error(err);toast('Não consegui ler a planilha: '+err.message)}};
 
 /* ---------- carga inicial e atualização automática ---------- */
+function irSem(l){const s=DB.semanas.find(x=>x.label===l);if(s){PER.ano=sAno(s)||'*';PER.mes=sMes(s)||'*';PER.sem=l}draw()}
 let TXT='',TAG='';
 async function init(){
  try{const r=await fetch(GH.arq,{cache:'no-cache'});if(r.ok){const t=await r.text();TXT=t;load(JSON.parse(t),'publicado');return}}catch(_){}
