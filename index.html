@@ -6,9 +6,12 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
-<script>try{var t=localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.3.0'};
+try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
+<meta name="npe-app" content="npe-frotakm">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" crossorigin="anonymous">
@@ -212,7 +215,7 @@ function lerPlanilha(buf){
 /* junta as semanas novas com o histórico: a mesma semana (mesma data de início) é substituída */
 function juntar(base,novas){const m=new Map((base.semanas||[]).map(s=>[s.ini||'',{ini:s.ini,fim:s.fim,registros:s.registros.map(({placa,resp,ki,kf,obs,conf})=>({placa,resp,ki,kf,obs,conf}))}]));
  novas.forEach(s=>m.set(s.ini||'',s));
- return {atualizado:new Date().toISOString().slice(0,19),semanas:[...m.values()].sort((a,b)=>(a.ini||'').localeCompare(b.ini||''))}}
+ return {app:APP.id,versao:APP.versao,atualizado:new Date().toISOString().slice(0,19),semanas:[...m.values()].sort((a,b)=>(a.ini||'').localeCompare(b.ini||''))}}
 
 /* ---------- estado e filtros ---------- */
 let RAW=null,DB=null,SRC='';
@@ -341,18 +344,19 @@ function draw(){if(!DB)return;
  $('#tabs').innerHTML=PAGES.map(p=>`<a href="#${p.id}" class="${p===page?'on':''}">${p.name}</a>`).join('');
  renderSem();renderFilters();renderChips();$('#main').dataset.p=page.id;$('#main').innerHTML=page.fn();post.forEach(f=>f());
  const at=DB.atualizado?new Date(DB.atualizado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
- $('#foot').textContent=(SRC==='preview'?'Prévia local da planilha (não publicada)':'Dados publicados')+(at?' · atualizado em '+at:'')+' · '+DB.semanas.length+' semana(s) no histórico';
+ $('#foot').textContent=APP.nome+' v'+APP.versao+' · '+(SRC==='preview'?'Prévia local da planilha (não publicada)':'Dados publicados')+(at?' · atualizado em '+at:'')+' · '+DB.semanas.length+' semana(s) no histórico';
  $('#reset').hidden=SRC!=='preview'}
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(narrow()!==draw.n){draw.n=narrow();draw()}else charts.forEach(c=>c.resize())},150)});draw.n=narrow();
 addEventListener('hashchange',()=>{page=PAGES.find(p=>'#'+p.id===location.hash)||PAGES[0];draw()});
 
-function load(D,src){RAW=D;DB=prep(D);SRC=src;const ls=DB.semanas.map(s=>s.label);if(!PER.init||(PER.sem!=='*'&&!ls.includes(PER.sem))){PER.init=1;perUltima()}draw()}
+function load(D,src){if(D&&D.app&&D.app!==APP.id){toast('Este arquivo de dados é de outro painel ('+D.app+') e não foi carregado.');return}RAW=D;DB=prep(D);SRC=src;const ls=DB.semanas.map(s=>s.label);if(!PER.init||(PER.sem!=='*'&&!ls.includes(PER.sem))){PER.init=1;perUltima()}draw()}
 
 /* ---------- tema ---------- */
+try{[['painel-frota-tema','-tema'],['painel-frota-gh-token','-gh-token']].forEach(([a,b])=>{const v=localStorage.getItem(a);if(v!=null){if(localStorage.getItem(APP.id+b)==null)localStorage.setItem(APP.id+b,v);localStorage.removeItem(a)}})}catch(_){}
 const bgToggle=$('#bgToggle');
 function setTheme(m){document.documentElement.dataset.theme=m;bgToggle.textContent=m==='dark'?'☾':'☀';bgToggle.title=bgToggle.ariaLabel=m==='dark'?'Ativar tema claro':'Ativar tema escuro'}
 setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
-bgToggle.onclick=()=>{const n=document.documentElement.dataset.theme==='light'?'dark':'light';setTheme(n);try{localStorage.setItem('painel-frota-tema',n)}catch(e){}draw()};
+bgToggle.onclick=()=>{const n=document.documentElement.dataset.theme==='light'?'dark':'light';setTheme(n);try{localStorage.setItem(APP.id+'-tema',n)}catch(e){}draw()};
 
 /* ---------- menu, modo editor e publicação no GitHub ---------- */
 const menuBtn=$('#menuBtn'),menuPanel=$('#menuPanel');
@@ -363,7 +367,7 @@ document.addEventListener('click',e=>{if(!menuPanel.hidden&&!menuPanel.contains(
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 // repositório descoberto pelo endereço do site (usuario.github.io/repositorio/), assim renomear o repositório não quebra a publicação
 const GH_REPO=(()=>{const h=location.hostname.match(/^([^.]+)\.github\.io$/i),seg=location.pathname.split('/').filter(Boolean)[0];return h?h[1]+'/'+(seg&&!/\.html?$/i.test(seg)?seg:h[1]+'.github.io'):'NPEanalytics/frotakm.github.io'})();
-const GH={repo:GH_REPO,branch:'main',chave:'painel-frota-gh-token',arq:'dados.json'};
+const GH={repo:GH_REPO,branch:'main',chave:APP.id+'-gh-token',arq:'dados.json'};
 function ghTok(){try{return localStorage.getItem(GH.chave)||''}catch(_){return ''}}
 function editorUI(){const ed=!!ghTok();$('#pub').hidden=!ed;$('#pubSair').hidden=!ed;$('#pubEntrar').hidden=ed}
 async function gh(path,opt={},tok=ghTok()){
@@ -374,7 +378,7 @@ async function gh(path,opt={},tok=ghTok()){
 function b64(t){const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 async function publicar(txt){let sha;
  try{sha=(await gh('/contents/'+GH.arq+'?ref='+GH.branch)).sha}catch(e){if(e.status!==404)throw e}
- const corpo={message:'Atualiza '+GH.arq+' (botão Atualizar dados)',content:b64(txt),branch:GH.branch};if(sha)corpo.sha=sha;
+ const corpo={message:'['+APP.nome+' v'+APP.versao+'] Atualiza '+GH.arq+' (botão Atualizar dados)',content:b64(txt),branch:GH.branch};if(sha)corpo.sha=sha;
  return (await gh('/contents/'+GH.arq,{method:'PUT',body:JSON.stringify(corpo)})).commit.sha.slice(0,7)}
 const dlg=$('#tokDlg');
 $('#pubEntrar').onclick=()=>{$('#tokRepo').textContent=GH.repo;$('#tokIn').value='';$('#tokErr').hidden=true;dlg.showModal()};
