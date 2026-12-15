@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.9.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.9.1'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -159,7 +159,6 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
   </button>
   <div class="menu-panel" id="menuPanel" hidden>
    <button class="btn" id="pub" type="button" hidden>Atualizar dados (publicar planilha)</button>
-   <button class="btn" id="trocaArq" type="button" hidden>Trocar o Excel do botão Atualizar agora</button>
    <button class="btn" id="prev" type="button">Ver planilha sem publicar</button>
    <button class="btn" id="pubSair" type="button" hidden>Sair do modo editor</button>
    <button class="btn" id="pubEntrar" type="button">Modo editor</button>
@@ -382,7 +381,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 const GH_REPO=(()=>{const h=location.hostname.match(/^([^.]+)\.github\.io$/i),seg=location.pathname.split('/').filter(Boolean)[0];return h?h[1]+'/'+(seg&&!/\.html?$/i.test(seg)?seg:h[1]+'.github.io'):'NPEanalytics/frotakm.github.io'})();
 const GH={repo:GH_REPO,branch:'main',chave:APP.id+'-gh-token',arq:'dados.json'};
 function ghTok(){try{return localStorage.getItem(GH.chave)||''}catch(_){return ''}}
-function editorUI(){const ed=!!ghTok();$('#pub').hidden=!ed;$('#trocaArq').hidden=!ed||!('showOpenFilePicker' in window);$('#updNow').hidden=!ed;$('#pubSair').hidden=!ed;$('#pubEntrar').hidden=ed}
+function editorUI(){const ed=!!ghTok();$('#pub').hidden=!ed;$('#updNow').hidden=!ed;$('#pubSair').hidden=!ed;$('#pubEntrar').hidden=ed}
 async function gh(path,opt={},tok=ghTok()){
  const h={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};if(opt.body)h['Content-Type']='application/json';
  const r=await fetch('https://api.github.com/repos/'+GH.repo+path,Object.assign({cache:'no-store'},opt,{headers:h}));
@@ -402,7 +401,10 @@ $('#tokOk').onclick=async()=>{const t=$('#tokIn').value.trim(),er=$('#tokErr');i
  catch(e){er.textContent='Não deu certo: '+e.message;er.hidden=false}};
 $('#pubSair').onclick=()=>{try{localStorage.removeItem(GH.chave)}catch(_){}editorUI();toast('Você saiu do modo editor')};
 let modoArq='';
-$('#pub').onclick=()=>{modoArq='pub';$('#arq').value='';$('#arq').click()};
+$('#pub').onclick=async()=>{
+ if(!('showOpenFilePicker' in window)){modoArq='pub';$('#arq').value='';$('#arq').click();return}
+ try{const h=await escolherExcel();const f=await h.getFile();toast('Lendo '+f.name+'...');toast(await publicarArquivo(f)+' · o botão Atualizar agora passa a usar este arquivo')}
+ catch(err){if(err.name!=='AbortError'){console.error(err);toast('Não consegui atualizar: '+err.message)}}};
 $('#prev').onclick=()=>{modoArq='prev';$('#arq').value='';$('#arq').click()};
 $('#arq').onchange=async e=>{if(!modoArq)return;const f=e.target.files[0];if(!f)return;toast('Lendo '+f.name+'...');
  try{const novas=lerPlanilha(await f.arrayBuffer());const D=juntar(RAW||{semanas:[]},novas);
@@ -439,7 +441,6 @@ updBtn.onclick=async e=>{if(updBtn.disabled||!ghTok())return; // só no modo edi
   toast(msg)}
  catch(err){if(err&&err.name==='AbortError')toast('Nenhum arquivo escolhido.');else{console.error(err);toast('Não consegui atualizar: '+(err.message||err))}}
  finally{updBtn.disabled=false;updBtn.classList.remove('girando')}};
-$('#trocaArq').onclick=async()=>{try{const h=await escolherExcel();toast('O botão Atualizar agora vai usar: '+h.name)}catch(err){if(err.name!=='AbortError')toast('Não consegui escolher: '+err.message)}};
 
 /* ---------- carga inicial e atualização automática ---------- */
 function irSem(l){const s=DB.semanas.find(x=>x.label===l);if(s){PER.ano=sAno(s)||'*';PER.mes=sMes(s)||'*';PER.sem=l}draw()}
