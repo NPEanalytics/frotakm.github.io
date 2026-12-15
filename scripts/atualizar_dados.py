@@ -10,7 +10,7 @@ import datetime as dt, glob, json, os, re, sys
 import zipfile
 import openpyxl
 
-APP_ID, APP_VERSAO = 'npe-frotakm', '1.9.1'
+APP_ID, APP_VERSAO = 'npe-frotakm', '1.11.0'
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARQ = os.path.join(RAIZ, 'dados.json')
 
@@ -101,7 +101,7 @@ def main():
         print('Nada mudou no dados.json.')
         return
     out = {'app': APP_ID, 'versao': APP_VERSAO,
-           'atualizado': dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).strftime('%Y-%m-%dT%H:%M:%S'),
+           'atualizado': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
            'semanas': novas}
     with open(ARQ, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)

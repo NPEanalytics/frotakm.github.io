@@ -10,6 +10,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 
 | Versão | O que mudou |
 |---|---|
+| 1.11.0 | Painel nunca volta para dados mais antigos (cache do site); recarrega sozinho quando sai versão nova, mantendo os filtros; botão azul envia a planilha (mesmo caminho do PC) |
 | 1.9.1 | Sai a opção "Trocar o Excel do botão Atualizar agora"; o "Atualizar dados" passa a definir o arquivo do botão azul |
 | 1.9.0 | Painel confere o GitHub a cada 30 s e redesenha assim que os dados mudam (sem o cache de até 10 min do site); botão Atualizar agora só no modo editor |
 | 1.8.0 | `atualizar-dash.cmd` aceita o **atalho do OneDrive**: o Excel do PC abre a planilha da nuvem e envia a cópia; só envia quando o conteúdo das abas muda |
@@ -43,4 +44,4 @@ O painel aberto confere a cada **30 segundos**, direto na API do GitHub, se o `d
 
 ## Botão "Atualizar agora" (só no modo editor)
 
-Aparece na barra das abas só no modo editor. Lê o Excel deste PC e publica o `dados.json` na hora. No Chrome e no Edge o navegador lembra o arquivo depois da primeira escolha. Para trocar, use o menu ▲ → "Atualizar dados (publicar planilha)": o arquivo escolhido ali passa a ser o do botão azul. Nos outros navegadores ele pede o arquivo a cada clique.
+Aparece na barra das abas só no modo editor. Lê o Excel deste PC e envia a planilha para `planilha/Planilha_KM.xlsx` (o mesmo caminho do envio automático); o GitHub gera o `dados.json` e todos veem em cerca de 1 minuto. Se o arquivo do navegador for diferente do original no OneDrive, o próximo envio do PC volta para o original. No Chrome e no Edge o navegador lembra o arquivo depois da primeira escolha. Para trocar, use o menu ▲ → "Atualizar dados (publicar planilha)": o arquivo escolhido ali passa a ser o do botão azul. Nos outros navegadores ele pede o arquivo a cada clique.
