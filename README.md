@@ -10,6 +10,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 
 | Versão | O que mudou |
 |---|---|
+| 1.8.0 | `atualizar-dash.cmd` aceita o **atalho do OneDrive**: o Excel do PC abre a planilha da nuvem e envia a cópia; só envia quando o conteúdo das abas muda |
 | 1.7.0 | Botão **Atualizar agora** na barra das abas; envio agendado roda escondido (sem abrir janela) |
 | 1.6.0 | `atualizar-dash.cmd`: escolhe o Excel numa janela e liga o envio a cada 15 min sozinho (configuração única) |
 | 1.5.0 | `atualizar-dash.cmd` sem Git: envia só a planilha pela API do GitHub com um token |
@@ -24,11 +25,11 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 Configuração feita uma vez só, em cada PC:
 
 1. Baixe `scripts/atualizar-dash.cmd` e salve numa pasta fixa (ex.: `C:\NPE\`). Não precisa instalar nada.
-2. Dê dois cliques nele. Abre uma janela para **escolher o arquivo Excel**. Depois ele pede o token do GitHub (**Contents: Read and write** neste repositório).
+2. Dê dois cliques nele. Abre uma janela para **escolher o arquivo Excel ou o atalho do OneDrive** (se cancelar a janela, dá para colar o link). Com atalho/link, a cada envio o **Excel do PC** (logado na conta NPE) abre a planilha da nuvem escondido e salva uma cópia temporária para enviar. Depois ele pede o token do GitHub (**Contents: Read and write** neste repositório).
 3. Pronto: ele envia a planilha na hora e cria uma tarefa no Agendador do Windows (`NPE Frota KM - atualizar dashboard`) que envia a cada 15 min, só quando a planilha mudou. A tarefa chama `wscript` com o lançador `executar-oculto.vbs`, então nada abre nem pisca na tela.
 4. Dois cliques de novo servem só para **refazer a configuração** (outro arquivo ou outro token).
 
-Arquivos guardados no PC, em `%LOCALAPPDATA%\NPE-FrotaKM\`: `config.json` (caminho da planilha), `executar-oculto.vbs` (lançador escondido), `token.txt` (criptografado, só o usuário do Windows lê) e `envios.log` (histórico).
+Arquivos guardados no PC, em `%LOCALAPPDATA%\NPE-FrotaKM\`: `config.json` (caminho da planilha), `executar-oculto.vbs` (lançador escondido), `ultimo-envio.json` (impressão do conteúdo do último envio, para não reenviar cópias iguais), `token.txt` (criptografado, só o usuário do Windows lê) e `envios.log` (histórico).
 
 No GitHub, o Actions (`.github/workflows/atualizar-dados.yml`) roda `scripts/atualizar_dados.py`, junta a semana ao histórico e publica o `dados.json`.
 
