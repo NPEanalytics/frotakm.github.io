@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.12.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.12.1'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -477,7 +477,9 @@ async function lerSite(){
  const hd=await fetch(GH.arq,{method:'HEAD',cache:'no-store'});const tag=hd.ok?(hd.headers.get('ETag')||hd.headers.get('Last-Modified')||''):'';if(tag&&tag===TAG)return '';
  const r=await fetch(GH.arq,{cache:'no-cache'});if(!r.ok)return '';TAG=tag;return await r.text()}
 const quando=D=>{const v=D&&D.atualizado;if(!v)return 0;const t=Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(v)?v:v+'-03:00');return isNaN(t)?0:t}; // sem fuso = horário de Brasília
-const maisAntigo=(novo,atual)=>quando(novo)&&quando(atual)&&quando(novo)<quando(atual);
+const comFuso=D=>!!(D&&D.atualizado&&/[zZ]|[+-]\d\d:\d\d$/.test(D.atualizado));
+// só compara quando os dois horários têm fuso (versões antigas gravavam sem fuso, uns em UTC e outros em Brasília)
+const maisAntigo=(novo,atual)=>comFuso(novo)&&comFuso(atual)&&quando(novo)<quando(atual);
 async function autoAtualizar(){if(document.hidden||!navigator.onLine||SRC==='preview'||!TXT)return;
  if(ddOpen||!menuPanel.hidden||updBtn.disabled)return;
  try{let t='';

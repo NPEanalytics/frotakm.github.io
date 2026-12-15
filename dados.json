@@ -1,7 +1,7 @@
 {
  "app": "npe-frotakm",
- "versao": "1.9.1",
- "atualizado": "2026-12-15T14:51:41",
+ "versao": "1.12.1",
+ "atualizado": "2026-12-15T17:56:11Z",
  "semanas": [
   {
    "ini": "2026-11-03",
@@ -52,14 +52,6 @@
      "resp": "JUCELINO",
      "ki": 19211,
      "kf": 20070,
-     "obs": "",
-     "conf": ""
-    },
-    {
-     "placa": "RTP7A80",
-     "resp": "DEIVISON",
-     "ki": 31731,
-     "kf": 31850,
      "obs": "",
      "conf": ""
     },
@@ -144,10 +136,10 @@
      "conf": ""
     },
     {
-     "placa": "PVC9J76",
-     "resp": "Jessica",
-     "ki": 5555,
-     "kf": 6666,
+     "placa": "KKKKKK",
+     "resp": "pedro",
+     "ki": 19100,
+     "kf": 1202,
      "obs": "",
      "conf": ""
     }
