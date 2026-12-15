@@ -2,16 +2,17 @@
 
 Mesma regra do botão "Atualizar dados" do dashboard:
 - aba "Acompanhamento KM" (ou a primeira), linha de cabeçalho com a coluna "Placa";
-- semana = colunas "DATA INICIAL" e "DATA FINAL" de cada linha (modelo novo; uma planilha pode ter várias semanas);
-  sem essas datas: datas escritas nos títulos "KM inicial DATA: dd/mm/aa" e "KM final DATA dd/mm/aa"
+- semana de cada linha: colunas "DATA INICIAL"/"DATA FINAL" ou "Semana (início)"/"SEMANA (FINAL)"
+  (uma planilha pode ter várias semanas); sem essas datas: datas escritas nos títulos "KM inicial DATA: dd/mm/aa" e "KM final DATA dd/mm/aa"
   (sem data no título: coluna "SEMANA (FINAL)" como início e +6 dias como fim);
+- aba DADOS = cadastro (placa, motorista, KM franquia), gravado em "cadastro";
 - a semana nova entra no histórico; a mesma semana (mesma data de início) é substituída.
 """
 import datetime as dt, glob, json, os, re, sys
 import zipfile
 import openpyxl
 
-APP_ID, APP_VERSAO = 'npe-frotakm', '1.15.0'
+APP_ID, APP_VERSAO = 'npe-frotakm', '1.16.0'
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARQ = os.path.join(RAIZ, 'dados.json')
 
@@ -44,44 +45,93 @@ def numero(v):
         return None
 
 
+def cabecalho(rows):
+    hi = next((i for i, r in enumerate(rows) if any(isinstance(c, str) and c.strip().lower() == 'placa' for c in r)), None)
+    H = [str(c or '').strip().lower() for c in rows[hi]] if hi is not None else []
+    col = lambda k: next((i for i, h in enumerate(H) if (k in h if isinstance(k, str) else k.search(h))), -1)
+    return hi, H, col
+
+
+def txt(v):
+    return str(v if v is not None else '').strip()
+
+
+def ler_cadastro(wb):
+    """Aba DADOS: motorista, placa e KM franquia de cada veículo."""
+    ws = next((w for w in wb.worksheets if w.title.strip().lower() == 'dados'), None)
+    if ws is None:
+        return []
+    rows = list(ws.iter_rows(values_only=True))
+    hi, H, col = cabecalho(rows)
+    if hi is None:
+        return []
+    cP, cM, cQ = col('placa'), col(re.compile('motorista|respons')), col('franquia')
+    cad = []
+    for r in rows[hi + 1:]:
+        cel = lambda c: r[c] if 0 <= c < len(r) else None
+        p = txt(cel(cP)).upper()
+        if not p:
+            continue
+        q = numero(cel(cQ)) if cQ >= 0 else None
+        cad.append({'placa': p, 'resp': txt(cel(cM)) if cM >= 0 else '', 'fq': q if q and q > 0 else None})
+    return cad
+
+
 def ler(caminho):
     wb = openpyxl.load_workbook(caminho, data_only=True)
+    cadastro = ler_cadastro(wb)
+    por_resp = {c['resp'].strip().upper(): c for c in cadastro if c['resp']}
+    por_placa = {c['placa']: c for c in cadastro}
     ws = next((w for w in wb.worksheets if 'acompanhamento' in w.title.lower()), wb.worksheets[0])
     rows = list(ws.iter_rows(values_only=True))
-    hi = next((i for i, r in enumerate(rows) if any(isinstance(c, str) and c.strip().lower() == 'placa' for c in r)), None)
+    hi, H, col = cabecalho(rows)
     if hi is None:
         raise ValueError('não encontrei a coluna "Placa"')
-    H = [str(c or '').strip().lower() for c in rows[hi]]
-    col = lambda k: next((i for i, h in enumerate(H) if k in h), -1)
-    cP, cR, cI, cF, cO, cC = col('placa'), col('respons'), col('km inicial'), col('km final'), col('observa'), col('conferido')
+    cP, cR, cI, cF, cO, cC, cQ = (col('placa'), col('respons'), col('km inicial'), col('km final'),
+                                  col('observa'), col('conferido'), col('franquia'))
+    cS, cSI = col(re.compile(r'semana.*final')), col(re.compile(r'semana.*in[ií]cio'))
     cDI = H.index('data inicial') if 'data inicial' in H else -1
     cDF = H.index('data final') if 'data final' in H else -1
-    cS = next((i for i, h in enumerate(H) if re.search(r'semana.*final', h)), -1)
     if cI < 0 or cF < 0:
         raise ValueError('não encontrei as colunas "KM inicial" e "KM final"')
     ini_cab, fim_cab = data_titulo(rows[hi][cI]), data_titulo(rows[hi][cF])
+    mais = lambda iso, n: (dt.date.fromisoformat(iso) + dt.timedelta(days=n)).isoformat()
     grupos = {}
     for r in rows[hi + 1:]:
-        p = r[cP] if cP < len(r) else None
-        if p is None or not str(p).strip():
-            continue
         cel = lambda c: r[c] if 0 <= c < len(r) else None
+        resp = txt(cel(cR)) if cR >= 0 else ''
+        cad = por_resp.get(resp.upper())
+        p = txt(cel(cP)).upper()
+        if (not p or p.startswith('#')) and cad:
+            p = cad['placa']  # placa vem do PROCV da aba DADOS
+        if not p or p.startswith('#'):
+            continue
+        ki, kf = numero(cel(cI)), numero(cel(cF))
+        s_fim = data_celula(cel(cS)) if cS >= 0 else None
+        if ki is None and kf is None and not s_fim and cSI >= 0:
+            continue  # linha-modelo no fim da tabela
         ini = data_celula(cel(cDI)) if cDI >= 0 else None
         fim = data_celula(cel(cDF)) if ini and cDF >= 0 else None
-        if ini and not fim:
-            fim = (dt.date.fromisoformat(ini) + dt.timedelta(days=6)).isoformat()
-        if not ini:
-            ini, fim = ini_cab, fim_cab
-        if not ini and cS >= 0:
-            ini = data_celula(r[cS])
-            fim = (dt.date.fromisoformat(ini) + dt.timedelta(days=6)).isoformat() if ini else None
-        txt = lambda c: str(cel(c) if cel(c) is not None else '').strip()
+        if ini:
+            fim = fim or mais(ini, 6)
+        else:
+            s_ini = data_celula(cel(cSI)) if cSI >= 0 else None
+            if s_ini and s_fim and s_ini <= s_fim <= mais(s_ini, 13):
+                ini, fim = s_ini, s_fim  # Semana (início) -> SEMANA (FINAL)
+            else:
+                ini, fim = ini_cab, fim_cab
+                if not ini and s_fim:
+                    ini, fim = s_fim, mais(s_fim, 6)
+        fq = numero(cel(cQ)) if cQ >= 0 else None
+        if not (fq and fq > 0):
+            fq = (por_placa.get(p) or {}).get('fq')
         g = grupos.setdefault(ini or '', {'ini': ini, 'fim': fim, 'registros': []})
-        g['registros'].append({'placa': str(p).strip().upper(), 'resp': txt(cR), 'ki': numero(r[cI]),
-                               'kf': numero(r[cF]), 'obs': txt(cO), 'conf': txt(cC)})
+        g['registros'].append({'placa': p, 'resp': resp or (por_placa.get(p) or {}).get('resp', ''),
+                               'ki': ki, 'kf': kf, 'obs': txt(cel(cO)) if cO >= 0 else '',
+                               'conf': txt(cel(cC)) if cC >= 0 else '', 'fq': fq})
     if not grupos:
         raise ValueError('nenhuma placa preenchida')
-    return list(grupos.values())
+    return list(grupos.values()), cadastro
 
 
 def main():
@@ -101,17 +151,21 @@ def main():
     if not arquivos:
         print('Nenhuma planilha válida em planilha/. Nada a fazer.')
         return
+    cadastro = base.get('cadastro') or []
     for a in arquivos:
-        for s in ler(a):
+        sems, cad = ler(a)
+        if cad:
+            cadastro = cad
+        for s in sems:
             semanas[s['ini'] or ''] = s
             print(f"{os.path.basename(a)}: semana {s['ini']} a {s['fim']}, {len(s['registros'])} veículos")
     novas = sorted(semanas.values(), key=lambda s: s.get('ini') or '')
-    if novas == base.get('semanas'):
+    if novas == base.get('semanas') and cadastro == (base.get('cadastro') or []):
         print('Nada mudou no dados.json.')
         return
     out = {'app': APP_ID, 'versao': APP_VERSAO,
            'atualizado': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-           'semanas': novas}
+           'cadastro': cadastro, 'semanas': novas}
     with open(ARQ, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
         f.write('\n')

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.15.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.16.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -247,13 +247,22 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
 
 /* ---------- regras de negócio ----------
    KM rodados = KM final − KM inicial (igual à fórmula da planilha).
-   Status: "Sem leitura" quando falta KM inicial ou final; "Verificar KM" quando o final é menor que o inicial. */
+   Status: "Sem leitura" quando falta KM inicial ou final; "Verificar KM" quando o final é menor que o inicial.
+   Aba DADOS (cadastro): veículo cadastrado sem linha na semana entra como "Sem leitura".
+   KM FRANQUIA: franquia mensal; o uso soma o KM rodado do veículo nas semanas que começam no mesmo mês. */
 const FAIXAS=[{n:'Até 500 km',max:500},{n:'501 a 1.000 km',max:1000},{n:'1.001 a 2.000 km',max:2000},{n:'Acima de 2.000 km',max:Infinity}];
 function status(r){if(r.ki==null||r.kf==null)return 'Sem leitura';if(r.kf<r.ki)return 'Verificar KM';return 'OK'}
 function prep(D){
- const sem=(D.semanas||[]).filter(s=>s&&Array.isArray(s.registros)).slice().sort((a,b)=>(a.ini||'').localeCompare(b.ini||''));
- sem.forEach(s=>{s.label=semLabel(s);s.registros.forEach(r=>{r.st=status(r);r.km=r.st==='OK'?r.kf-r.ki:null;r.sem=s.label;r.ini=s.ini})});
- return {atualizado:D.atualizado,semanas:sem}}
+ const cad=Array.isArray(D.cadastro)?D.cadastro.filter(c=>c&&c.placa):[],fqCad=new Map(cad.map(c=>[c.placa,c.fq]));
+ const sem=(D.semanas||[]).filter(s=>s&&Array.isArray(s.registros)).map(s=>{const tem=new Set(s.registros.map(r=>r.placa));
+  return Object.assign({},s,{registros:s.registros.map(r=>Object.assign({},r)).concat(cad.filter(c=>!tem.has(c.placa)).map(c=>({placa:c.placa,resp:c.resp||'',ki:null,kf:null,obs:'Sem lançamento nesta semana',conf:'',fq:c.fq,falta:true})))})})
+  .sort((a,b)=>(a.ini||'').localeCompare(b.ini||''));
+ const kmMes=new Map();
+ sem.forEach(s=>{s.label=semLabel(s);s.registros.forEach(r=>{r.st=status(r);r.km=r.st==='OK'?r.kf-r.ki:null;r.sem=s.label;r.ini=s.ini;r.mes=(s.ini||'').slice(0,7);
+  if(!(r.fq>0))r.fq=fqCad.get(r.placa)||null;const k=r.placa+'|'+r.mes;kmMes.set(k,(kmMes.get(k)||0)+(r.km||0))})});
+ sem.forEach(s=>s.registros.forEach(r=>{r.kmMes=kmMes.get(r.placa+'|'+r.mes)||0;r.uso=r.fq>0?r.kmMes/r.fq:null}));
+ return {atualizado:D.atualizado,cadastro:cad,semanas:sem}}
+const usoCor=u=>u==null?'':u>1?C.red:u>=.8?C.amber:C.green;
 
 /* ---------- leitura da planilha (aba "Acompanhamento KM") ---------- */
 function dataCab(v){const m=String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0')}
@@ -262,25 +271,41 @@ function addDias(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+
 function lerPlanilha(buf){
  const u8=new Uint8Array(buf.slice(0,2));if(u8[0]!==0x50||u8[1]!==0x4B)throw new Error('esse arquivo não é uma planilha do Excel salva no PC (parece um atalho do OneDrive/SharePoint). Escolha o arquivo sincronizado na pasta do OneDrive.');
  const wb=XLSX.read(buf,{type:'array',cellDates:true});
+ const num=v=>typeof v==='number'?v:(v!=null&&v!==''&&!isNaN(+String(v).replace(/\./g,'').replace(',','.'))?+String(v).replace(/\./g,'').replace(',','.'):null);
+ const txt=v=>String(v??'').trim(),chave=v=>txt(v).toUpperCase();
+ const cab=rows=>{const hi=rows.findIndex(r=>r.some(c=>typeof c==='string'&&c.trim().toLowerCase()==='placa'));const H=hi<0?[]:rows[hi].map(c=>String(c||'').trim().toLowerCase());return {hi,H,col:k=>H.findIndex(h=>typeof k==='string'?h.includes(k):k.test(h))}};
+ // aba DADOS: cadastro da frota (motorista, placa, KM franquia)
+ const nD=wb.SheetNames.find(n=>n.trim().toLowerCase()==='dados');const cadastro=[];
+ if(nD){const rows=XLSX.utils.sheet_to_json(wb.Sheets[nD],{header:1,raw:true,defval:null});const {hi,col}=cab(rows);
+  if(hi>=0){const cP=col('placa'),cM=col(/motorista|respons/),cQ=col('franquia');
+   rows.slice(hi+1).forEach(r=>{const p=chave(r[cP]);if(!p)return;const q=cQ>=0?num(r[cQ]):null;cadastro.push({placa:p,resp:cM>=0?txt(r[cM]):'',fq:q>0?q:null})})}}
+ const porResp=new Map(cadastro.filter(c=>c.resp).map(c=>[chave(c.resp),c])),porPlaca=new Map(cadastro.map(c=>[c.placa,c]));
  const nome=wb.SheetNames.find(n=>/acompanhamento/i.test(n))||wb.SheetNames[0];
  const rows=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:null});
- const hi=rows.findIndex(r=>r.some(c=>typeof c==='string'&&c.trim().toLowerCase()==='placa'));
+ const {hi,H,col}=cab(rows);
  if(hi<0)throw new Error('não encontrei a coluna "Placa" na aba '+nome);
- const H=rows[hi].map(c=>String(c||'').trim().toLowerCase()),col=k=>H.findIndex(h=>h.includes(k));
- const cP=col('placa'),cR=col('respons'),cI=col('km inicial'),cF=col('km final'),cS=col('semana  (final)')>=0?col('semana  (final)'):H.findIndex(h=>/semana.*final/.test(h)),cO=col('observa'),cC=col('conferido'),cDI=H.indexOf('data inicial'),cDF=H.indexOf('data final');
+ const cP=col('placa'),cR=col('respons'),cI=col('km inicial'),cF=col('km final'),cS=col(/semana.*final/),cSI=col(/semana.*in[ií]cio/),cO=col('observa'),cC=col('conferido'),cQ=col('franquia'),cDI=H.indexOf('data inicial'),cDF=H.indexOf('data final');
  if(cI<0||cF<0)throw new Error('não encontrei as colunas "KM inicial" e "KM final"');
  const iniCab=dataCab(rows[hi][cI]),fimCab=dataCab(rows[hi][cF]);
- const num=v=>typeof v==='number'?v:(v!=null&&v!==''&&!isNaN(+String(v).replace(/\./g,'').replace(',','.'))?+String(v).replace(/\./g,'').replace(',','.'):null);
  const grupos={};
- rows.slice(hi+1).forEach(r=>{const p=r[cP];if(p==null||!String(p).trim())return;
-  let ini=cDI>=0?dataCel(r[cDI]):null,fim=ini&&cDF>=0?dataCel(r[cDF]):null; // modelo novo: datas em cada linha
-  if(ini){if(!fim)fim=addDias(ini,6)}else{ini=iniCab;fim=fimCab;if(!ini&&cS>=0){ini=dataCel(r[cS]);fim=ini?addDias(ini,6):null}}
-  const k=ini||'';(grupos[k]=grupos[k]||{ini:ini,fim:fim,registros:[]}).registros.push({placa:String(p).trim().toUpperCase(),resp:String(r[cR]??'').trim(),ki:num(r[cI]),kf:num(r[cF]),obs:cO>=0?String(r[cO]??'').trim():'',conf:cC>=0?String(r[cC]??'').trim():''})});
- const sem=Object.values(grupos);if(!sem.length)throw new Error('nenhuma placa preenchida na planilha');return sem}
-/* junta as semanas novas com o histórico: a mesma semana (mesma data de início) é substituída */
-function juntar(base,novas){const m=new Map((base.semanas||[]).map(s=>[s.ini||'',{ini:s.ini,fim:s.fim,registros:s.registros.map(({placa,resp,ki,kf,obs,conf})=>({placa,resp,ki,kf,obs,conf}))}]));
+ rows.slice(hi+1).forEach(r=>{const resp=cR>=0?txt(r[cR]):'',cad=porResp.get(chave(resp));
+  let p=chave(r[cP]);if((!p||p.startsWith('#'))&&cad)p=cad.placa; // placa vem do PROCV da aba DADOS
+  if(!p||p.startsWith('#'))return;
+  const ki=num(r[cI]),kf=num(r[cF]),sFim=cS>=0?dataCel(r[cS]):null;
+  if(ki==null&&kf==null&&!sFim&&cSI>=0)return; // linha-modelo no fim da tabela (sem KM e sem semana)
+  let ini=cDI>=0?dataCel(r[cDI]):null,fim=ini&&cDF>=0?dataCel(r[cDF]):null;
+  if(ini){if(!fim)fim=addDias(ini,6)}
+  else{const sIni=cSI>=0?dataCel(r[cSI]):null;
+   if(sIni&&sFim&&sFim>=sIni&&sFim<=addDias(sIni,13)){ini=sIni;fim=sFim} // Semana (início) → SEMANA (FINAL)
+   else{ini=iniCab;fim=fimCab;if(!ini&&sFim){ini=sFim;fim=addDias(ini,6)}}}
+  let fq=cQ>=0?num(r[cQ]):null;if(!(fq>0))fq=(porPlaca.get(p)||{}).fq||null;
+  const k=ini||'';(grupos[k]=grupos[k]||{ini:ini,fim:fim,registros:[]}).registros.push({placa:p,resp:resp||(porPlaca.get(p)||{}).resp||'',ki,kf,obs:cO>=0?txt(r[cO]):'',conf:cC>=0?txt(r[cC]):'',fq})});
+ const sem=Object.values(grupos);if(!sem.length)throw new Error('nenhuma placa preenchida na planilha');sem.cadastro=cadastro;return sem}
+/* junta as semanas novas com o histórico: a mesma semana (mesma data de início) é substituída; o cadastro (aba DADOS) é o da planilha nova */
+function juntar(base,novas){const m=new Map((base.semanas||[]).map(s=>[s.ini||'',{ini:s.ini,fim:s.fim,registros:s.registros.map(({placa,resp,ki,kf,obs,conf,fq})=>({placa,resp,ki,kf,obs,conf,fq:fq??null}))}]));
  novas.forEach(s=>m.set(s.ini||'',s));
- return {app:APP.id,versao:APP.versao,atualizado:new Date().toISOString(),semanas:[...m.values()].sort((a,b)=>(a.ini||'').localeCompare(b.ini||''))}}
+ const cad=novas.cadastro&&novas.cadastro.length?novas.cadastro:(base.cadastro||[]);
+ return {app:APP.id,versao:APP.versao,atualizado:new Date().toISOString(),cadastro:cad,semanas:[...m.values()].sort((a,b)=>(a.ini||'').localeCompare(b.ini||''))}}
 
 /* ---------- estado e filtros ---------- */
 let RAW=null,DB=null,SRC='';
@@ -389,6 +414,9 @@ function pgGeral(){
  const P=Object.values(porP).sort((a,b)=>b.km-a.km);
  const top=P[0];const pend=R.filter(r=>r.st!=='OK');
  const nSem=uniq(R.map(r=>r.sem)).length;
+ // franquia: situação do mês mais recente de cada veículo no período
+ const ultMes=new Map();R.forEach(r=>{if(r.fq>0){const u=ultMes.get(r.placa);if(!u||r.mes>u.mes)ultMes.set(r.placa,r)}});
+ const comFq=[...ultMes.values()],acima=comFq.filter(r=>r.uso>1);
  const k1=card('c12',(MULTI?'Indicadores do período':'Indicadores da semana')+` <small>${esc(perTxt())}${MULTI?' · '+SP.length+' semanas somadas':''}</small>`,`<div class="kpis">
   ${kpi(fmt(uniq(R.map(r=>r.placa)).length),'Veículos cadastrados')}
   ${kpi(fmt(ok.length),'Com KM rodados preenchido',ok.length<R.length?'':'ok',ok.length<R.length?pct(ok.length/R.length)+' da frota':'100% da frota')}
@@ -396,12 +424,13 @@ function pgGeral(){
   ${kpi(fmt(media),'Média de KM por registro')}
   ${kpi(top?esc(top.placa):'–','Maior rodagem','',top?fmt(top.km)+' km · '+esc(top.resp):'')}
   ${kpi(fmt(pend.length),'Pendências (verificar / sem leitura)',pend.length?'neg':'ok')}
+  ${kpi(comFq.length?fmt(acima.length):'–','Acima da franquia no mês',acima.length?'neg':(comFq.length?'ok':''),comFq.length?comFq.length+' veículo(s) com franquia':'nenhuma franquia cadastrada')}
  </div>`);
  // barras por veículo
  const hb=Math.max(240,P.length*20);
  const bar=card('c8','KM rodados por veículo <small>clique para filtrar a placa</small>',ch(hb,{
   grid:{left:8,right:24,top:24,bottom:8,containLabel:true},
-  tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:ps=>{const p=porP[ps[0].name];return `<b>${esc(p.placa)}</b><br>${esc(p.resp)}<br>${fmt(p.km)} km${p.pend?`<br><span style="color:${C.red}">${p.pend} pendência(s)</span>`:''}`}},
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:ps=>{const p=porP[ps[0].name];const u=ultMes.get(p.placa);return `<b>${esc(p.placa)}</b><br>${esc(p.resp)}<br>${fmt(p.km)} km${u?`<br>Franquia ${fmt(u.fq)} km/mês · <span style="color:${usoCor(u.uso)}">${pct(u.uso)} usado em ${MESES[+u.mes.slice(5,7)-1]}</span>`:''}${p.pend?`<br><span style="color:${C.red}">${p.pend} pendência(s)</span>`:''}`}},
   xAxis:ax({type:'category',data:P.map(p=>p.placa),axisLabel:{color:C.muted,rotate:narrow()?90:40,fontSize:11},splitLine:{show:false}}),
   yAxis:ax({type:'value',axisLabel:{color:C.muted,formatter:v=>nf.format(v)}}),
   series:[{type:'bar',barMaxWidth:34,data:P.map(p=>({value:p.km,itemStyle:{color:p.pend?C.red:(F.placa.has(p.placa)?C.amber:C.teal),borderRadius:[3,3,0,0]}})),
@@ -434,9 +463,9 @@ function pgGeral(){
  // tabela detalhada
  const RS=R.slice().sort((a,b)=>(b.ini||'').localeCompare(a.ini||'')||((b.km??-1)-(a.km??-1)));const mx=Math.max(1,...RS.map(r=>r.km||0));
  const cor=ST_COR();
- const tb=card('c7','Detalhamento por veículo <small>clique na linha para filtrar</small>',`<div class="tw"><table><thead><tr>${MULTI?'<th>Semana</th>':''}<th>Placa</th><th>Responsável / Motorista</th><th class="n">KM inicial</th><th class="n">KM final</th><th class="n">KM rodados</th><th class="n">% do total</th><th>Status</th><th>Observações</th><th>Conferido por</th></tr></thead><tbody>
-  ${RS.map(r=>`<tr data-p="${esc(r.placa)}">${MULTI?`<td>${esc(r.sem)}</td>`:''}<td><b>${esc(r.placa)}</b></td><td>${esc(r.resp)}</td><td class="n">${fmt(r.ki)}</td><td class="n">${fmt(r.kf)}</td><td class="n">${fmt(r.km)}<span class="mini" style="width:${r.km?Math.round(r.km/mx*50):0}px"></span></td><td class="n">${r.km!=null&&tot?pct(r.km/tot):'–'}</td><td><span class="pill"><i style="background:${cor[r.st]}"></i>${r.st}</span></td><td class="wrap">${esc(r.obs)}</td><td>${esc(r.conf)}</td></tr>`).join('')}
-  <tr class="tot">${MULTI?'<td></td>':''}<td>Total</td><td>${RS.length} registro(s)</td><td></td><td></td><td class="n">${fmt(tot)}</td><td class="n">${tot?'100%':'–'}</td><td>${pend.length?pend.length+' pendência(s)':'Tudo OK'}</td><td></td><td></td></tr>
+ const tb=card('c7','Detalhamento por veículo <small>clique na linha para filtrar</small>',`<div class="tw"><table><thead><tr>${MULTI?'<th>Semana</th>':''}<th>Placa</th><th>Responsável / Motorista</th><th class="n">KM inicial</th><th class="n">KM final</th><th class="n">KM rodados</th><th class="n">% do total</th><th class="n">Franquia/mês</th><th class="n">Uso no mês</th><th>Status</th><th>Observações</th><th>Conferido por</th></tr></thead><tbody>
+  ${RS.map(r=>`<tr data-p="${esc(r.placa)}">${MULTI?`<td>${esc(r.sem)}</td>`:''}<td><b>${esc(r.placa)}</b></td><td>${esc(r.resp)}</td><td class="n">${fmt(r.ki)}</td><td class="n">${fmt(r.kf)}</td><td class="n">${fmt(r.km)}<span class="mini" style="width:${r.km?Math.round(r.km/mx*50):0}px"></span></td><td class="n">${r.km!=null&&tot?pct(r.km/tot):'–'}</td><td class="n">${r.fq>0?fmt(r.fq):'–'}</td><td class="n"${r.uso!=null?` style="color:${usoCor(r.uso)};font-weight:600" title="${fmt(r.kmMes)} km rodados no mês"`:''}>${r.uso!=null?pct(r.uso):'–'}</td><td><span class="pill"><i style="background:${cor[r.st]}"></i>${r.st}</span></td><td class="wrap">${esc(r.obs)}</td><td>${esc(r.conf)}</td></tr>`).join('')}
+  <tr class="tot">${MULTI?'<td></td>':''}<td>Total</td><td>${RS.length} registro(s)</td><td></td><td></td><td class="n">${fmt(tot)}</td><td class="n">${tot?'100%':'–'}</td><td></td><td class="n">${acima.length?acima.length+' acima':''}</td><td>${pend.length?pend.length+' pendência(s)':'Tudo OK'}</td><td></td><td></td></tr>
  </tbody></table></div>`);
  post.push(()=>document.querySelectorAll('#main tbody tr[data-p]').forEach(tr=>tr.onclick=()=>togg('placa',tr.dataset.p)));
  return k1+bar+donut+evo+tb}
