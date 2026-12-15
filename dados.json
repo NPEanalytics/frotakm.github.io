@@ -1,7 +1,7 @@
 {
  "app": "npe-frotakm",
- "versao": "1.4.0",
- "atualizado": "2026-12-14T12:56:54",
+ "versao": "1.8.0",
+ "atualizado": "2026-12-15T14:40:47",
  "semanas": [
   {
    "ini": "2026-11-03",
@@ -140,6 +140,14 @@
      "resp": "DEIVID",
      "ki": 190901,
      "kf": 192689,
+     "obs": "",
+     "conf": ""
+    },
+    {
+     "placa": "PVC9J76",
+     "resp": "Jessica",
+     "ki": 5555,
+     "kf": 6666,
      "obs": "",
      "conf": ""
     }
