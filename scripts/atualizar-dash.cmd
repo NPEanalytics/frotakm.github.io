@@ -11,10 +11,9 @@ exit /b
 #  Painel npe-frotakm (Frota KM) - envia a planilha para o GitHub e o
 #  dashboard se atualiza sozinho. Nao precisa instalar nada.
 #
-#  Dois cliques: na primeira vez abre a janela para escolher o arquivo
-#  Excel (ou o ATALHO do OneDrive), pede o token do GitHub e liga o envio
-#  a cada 15 minutos. Com atalho, o Excel do PC abre a planilha da nuvem
-#  escondido e salva uma copia para enviar (precisa do Excel logado na NPE).
+#  Dois cliques: na primeira vez abre a janela para escolher a planilha
+#  SALVA NESTE PC, pede o token do GitHub e liga o envio a cada 15 minutos.
+#  So le o arquivo do PC: nao abre o Excel nem baixa nada da nuvem.
 #  Configura uma vez so. Dois cliques de novo = refazer a configuracao.
 #  O Agendador do Windows chama este arquivo com /uma (envio silencioso).
 # =====================================================================
@@ -44,15 +43,14 @@ function Diz($msg) {
 
 # ---------- configuracao: arquivo escolhido ----------
 function LerCfg { if (Test-Path $CFGARQ) { return (Get-Content $CFGARQ -Raw -Encoding UTF8 | ConvertFrom-Json) } return $null }
-function SalvarCfg($planilha, $link) { (@{ planilha = $planilha; link = $link } | ConvertTo-Json) | Set-Content $CFGARQ -Encoding UTF8 }
-function Origem($c) { if ($c.link) { return ('atalho do OneDrive -> ' + $c.link) } return $c.planilha }
+function SalvarCfg($planilha) { (@{ planilha = $planilha } | ConvertTo-Json) | Set-Content $CFGARQ -Encoding UTF8 }
 
 function EscolherPlanilha {
   if ($env:FROTAKM_PLANILHA) { return $env:FROTAKM_PLANILHA }   # usado so em teste
   Add-Type -AssemblyName System.Windows.Forms
   $dlg = New-Object System.Windows.Forms.OpenFileDialog
-  $dlg.Title = 'Escolha a planilha de acompanhamento de KM da frota'
-  $dlg.Filter = 'Planilha ou atalho do OneDrive (*.xlsx;*.xlsm;*.url)|*.xlsx;*.xlsm;*.url|Todos os arquivos (*.*)|*.*'
+  $dlg.Title = 'Escolha a planilha de KM da frota SALVA NESTE PC'
+  $dlg.Filter = 'Planilhas do Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm'
   $atual = LerCfg
   if ($atual -and $atual.planilha -and (Test-Path (Split-Path $atual.planilha -Parent))) { $dlg.InitialDirectory = Split-Path $atual.planilha -Parent }
   else { $dlg.InitialDirectory = [Environment]::GetFolderPath('MyDocuments') }
@@ -108,47 +106,10 @@ function LerBytes($caminho) {   # le mesmo com a planilha aberta no Excel
   $fs = [IO.File]::Open($caminho, 'Open', 'Read', 'ReadWrite')
   try { $ms = New-Object IO.MemoryStream; $fs.CopyTo($ms); return ,$ms.ToArray() } finally { $fs.Close() }
 }
-function LinkDoAtalho($bytes) {   # atalho da internet: [InternetShortcut] URL=https://...
-  $t = [Text.Encoding]::UTF8.GetString($bytes)
-  $m = [regex]::Match($t, '(?im)^\s*URL\s*=\s*(https?://\S+)')
-  if ($m.Success) { return $m.Groups[1].Value.Trim() } return $null
-}
-function LimparLink($link) { $l = $link.Trim(); if ($l -match '/:[a-z]:/') { return $l } return ($l -replace '\?.*$', '') }   # tira ?web=1
-function BaixarPelaWeb($link) {    # funciona quando o link e do tipo "qualquer pessoa com o link"
-  $u = if ($link.Contains('?')) { $link + '&download=1' } else { $link + '?download=1' }
-  try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -MaximumRedirection 5 -TimeoutSec 60; return ,$r.Content } catch { return $null }
-}
-function BaixarPeloExcel($link) {  # o Excel do PC (logado na conta NPE) abre a planilha da nuvem escondido
-  $tmp = Join-Path $env:TEMP ('npe-frotakm-' + [guid]::NewGuid().ToString('N') + '.xlsx')
-  $xl = $null; $wb = $null
-  try {
-    $xl = New-Object -ComObject Excel.Application
-    $xl.Visible = $false; $xl.DisplayAlerts = $false; $xl.ScreenUpdating = $false
-    try { $xl.AskToUpdateLinks = $false } catch {}
-    try { $xl.AutomationSecurity = 3 } catch {}      # nao roda macros
-    $wb = $xl.Workbooks.Open($link, 0, $true)          # somente leitura
-    $wb.SaveCopyAs($tmp)
-    $wb.Close($false)
-    return ,[IO.File]::ReadAllBytes($tmp)
-  } finally {
-    if ($wb) { try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($wb) } catch {} }
-    if ($xl) { try { $xl.Quit() } catch {}; try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($xl) } catch {} }
-    [GC]::Collect(); [GC]::WaitForPendingFinalizers()
-    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-  }
-}
-function ObterBytes($c) {          # devolve a planilha (bytes) ou lanca erro com a explicacao
-  if ($c.link) {
-    $b = BaixarPelaWeb $c.link
-    if ($b -and (EhExcel $b)) { return ,$b }
-    if ($env:FROTAKM_SEM_EXCEL) { throw 'nao consegui baixar pelo link' }   # usado so em teste
-    try { $b = BaixarPeloExcel $c.link } catch { throw ('nao consegui abrir o link pelo Excel deste PC (o Excel precisa estar instalado e logado na conta NPE que tem acesso a planilha): ' + $_.Exception.Message) }
-    if (-not (EhExcel $b)) { throw 'o Excel abriu o link, mas a copia salva nao e uma planilha .xlsx' }
-    return ,$b
-  }
-  if (-not (Test-Path $c.planilha)) { throw ('planilha nao encontrada: ' + $c.planilha) }
+function ObterBytes($c) {          # le a planilha salva no PC (mesmo aberta no Excel)
+  if (-not $c.planilha -or -not (Test-Path $c.planilha)) { throw ('planilha nao encontrada: ' + $c.planilha + ' -- de dois cliques no atualizar-dash.cmd e escolha de novo') }
   $b = LerBytes $c.planilha
-  if (-not (EhExcel $b)) { throw ('o arquivo nao e uma planilha do Excel: ' + $c.planilha) }
+  if (-not (EhExcel $b)) { throw ('o arquivo nao e uma planilha do Excel salva no PC (parece um atalho): ' + $c.planilha + ' -- de dois cliques no atualizar-dash.cmd e escolha a planilha do PC') }
   return ,$b
 }
 function Impressao($bytes) {       # conteudo das abas, sem os dados de "salvo em" (que mudam a cada copia)
@@ -207,7 +168,7 @@ if ($UMA) {   # chamado pelo Agendador: so envia, sem perguntar nada
 
 if ($cfg -and $token) {   # ja configurado: so refaz se a pessoa pedir
   Write-Host '=== NPE Frota KM - envio automatico da planilha ==='
-  Write-Host ('Ja configurado neste PC. Planilha: ' + (Origem $cfg))
+  Write-Host ('Ja configurado neste PC. Planilha: ' + $cfg.planilha)
   if (TemAgendamento) { Write-Host "Envio automatico: LIGADO (a cada $MINUTOS min)" } else { Write-Host 'Envio automatico: DESLIGADO' }
   Write-Host ''
   $r = Read-Host 'Refazer a configuracao? (S = sim, Enter = sair)'
@@ -219,31 +180,19 @@ if ($cfg -and $token) {   # ja configurado: so refaz se a pessoa pedir
 
 # configuracao (primeira vez ou refeita)
 Write-Host '=== Configuracao do envio automatico (Frota KM) ==='
-Write-Host '1) Escolha a planilha OU o atalho do OneDrive na janela que vai abrir...'
+Write-Host '1) Escolha a planilha SALVA NESTE PC na janela que vai abrir...'
 $p = EscolherPlanilha
-$link = $null
-if (-not $p) {
-  Write-Host 'Nenhum arquivo escolhido. Se preferir, cole o link da planilha no OneDrive/SharePoint.'
-  $l = Read-Host 'Link (Enter = cancelar)'
-  if (-not $l) { Write-Host 'A configuracao anterior foi mantida.'; return }
-  $link = LimparLink $l; $p = $null
-} else {
-  try { $b = LerBytes $p } catch { Write-Host ('Nao consegui ler o arquivo: ' + $_.Exception.Message); return }
-  if (-not (EhExcel $b)) {
-    $l = LinkDoAtalho $b
-    if (-not $l) { Write-Host 'Esse arquivo nao e uma planilha do Excel nem um atalho do OneDrive. Nada foi alterado.'; return }
-    $link = LimparLink $l
-    Write-Host ''
-    Write-Host 'E um ATALHO do OneDrive. A cada envio o Excel deste PC vai abrir a planilha da nuvem'
-    Write-Host 'escondido e salvar uma copia para enviar. Testando agora (pode levar ate 1 minuto)...'
-  }
+if (-not $p) { Write-Host 'Nenhum arquivo escolhido. A configuracao anterior foi mantida.'; return }
+try { $okX = EhExcel (LerBytes $p) } catch { $okX = $false }
+if (-not $okX) {
+  Write-Host ''
+  Write-Host 'ATENCAO: esse arquivo nao e uma planilha do Excel salva neste PC (parece um atalho).'
+  Write-Host 'Escolha o arquivo .xlsx de verdade, o mesmo que voces preenchem. Nada foi alterado.'
+  return
 }
-if ($link) {
-  try { $null = ObterBytes @{ link = $link } ; Write-Host 'Teste OK: consegui abrir a planilha pelo link.' }
-  catch { Write-Host ''; Write-Host ('NAO DEU CERTO: ' + $_.Exception.Message); Write-Host 'Abra o Excel, confira se esta logado na conta NPE e se consegue abrir essa planilha. Nada foi alterado.'; return }
-}
-SalvarCfg $p $link; $cfg = LerCfg
-Diz ('Planilha configurada: ' + (Origem $cfg))
+SalvarCfg $p; $cfg = LerCfg
+Remove-Item $ULTIMO -ErrorAction SilentlyContinue
+Diz ('Planilha configurada: ' + $cfg.planilha)
 if (-not $token) { Write-Host '2) Token do GitHub'; $token = PedirToken; if (-not $token) { Write-Host 'Sem token. Rode de novo para terminar a configuracao.'; return } }
 Enviar $cfg $token
 Agendar

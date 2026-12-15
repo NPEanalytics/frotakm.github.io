@@ -10,6 +10,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 
 | Versão | O que mudou |
 |---|---|
+| 1.13.0 | `atualizar-dash.cmd` só lê a planilha salva no PC (sem OneDrive/link); recusa atalhos |
 | 1.12.0 | Novo ícone (velocímetro no azul NPE #324587) na aba, no celular e no cabeçalho; ícones antigos substituídos |
 | 1.11.0 | Painel nunca volta para dados mais antigos (cache do site); recarrega sozinho quando sai versão nova, mantendo os filtros; botão azul envia a planilha (mesmo caminho do PC) |
 | 1.9.1 | Sai a opção "Trocar o Excel do botão Atualizar agora"; o "Atualizar dados" passa a definir o arquivo do botão azul |
@@ -29,7 +30,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 Configuração feita uma vez só, em cada PC:
 
 1. Baixe `scripts/atualizar-dash.cmd` e salve numa pasta fixa (ex.: `C:\NPE\`). Não precisa instalar nada.
-2. Dê dois cliques nele. Abre uma janela para **escolher o arquivo Excel ou o atalho do OneDrive** (se cancelar a janela, dá para colar o link). Com atalho/link, a cada envio o **Excel do PC** (logado na conta NPE) abre a planilha da nuvem escondido e salva uma cópia temporária para enviar. Depois ele pede o token do GitHub (**Contents: Read and write** neste repositório).
+2. Dê dois cliques nele. Abre uma janela para **escolher a planilha salva no PC** (o arquivo .xlsx de verdade; atalhos são recusados). Depois ele pede o token do GitHub (**Contents: Read and write** neste repositório).
 3. Pronto: ele envia a planilha na hora e cria uma tarefa no Agendador do Windows (`NPE Frota KM - atualizar dashboard`) que envia a cada 15 min, só quando a planilha mudou. A tarefa chama `wscript` com o lançador `executar-oculto.vbs`, então nada abre nem pisca na tela.
 4. Dois cliques de novo servem só para **refazer a configuração** (outro arquivo ou outro token).
 
