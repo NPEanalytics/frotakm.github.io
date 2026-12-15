@@ -208,6 +208,7 @@ function dataCab(v){const m=String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})
 function dataCel(v){if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);if(d)return d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0')}return dataCab(v)}
 function addDias(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
 function lerPlanilha(buf){
+ const u8=new Uint8Array(buf.slice(0,2));if(u8[0]!==0x50||u8[1]!==0x4B)throw new Error('esse arquivo não é uma planilha do Excel salva no PC (parece um atalho do OneDrive/SharePoint). Escolha o arquivo sincronizado na pasta do OneDrive.');
  const wb=XLSX.read(buf,{type:'array',cellDates:true});
  const nome=wb.SheetNames.find(n=>/acompanhamento/i.test(n))||wb.SheetNames[0];
  const rows=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:null});

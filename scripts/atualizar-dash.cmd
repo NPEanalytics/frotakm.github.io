@@ -104,6 +104,7 @@ function LerBytes($caminho) {   # le mesmo com a planilha aberta no Excel
   $fs = [IO.File]::Open($caminho, 'Open', 'Read', 'ReadWrite')
   try { $ms = New-Object IO.MemoryStream; $fs.CopyTo($ms); return ,$ms.ToArray() } finally { $fs.Close() }
 }
+function EhExcel($bytes) { return ($bytes.Length -gt 100 -and $bytes[0] -eq 0x50 -and $bytes[1] -eq 0x4B) }   # .xlsx e um zip: comeca com PK
 function ShaGit($bytes) {      # identificador do arquivo no padrao do Git: compara sem baixar
   $cab = [Text.Encoding]::ASCII.GetBytes('blob ' + $bytes.Length + [char]0)
   $sha = [Security.Cryptography.SHA1]::Create()
@@ -114,6 +115,7 @@ function ShaGit($bytes) {      # identificador do arquivo no padrao do Git: comp
 function Enviar($planilha, $token) {
   if (-not (Test-Path $planilha)) { Diz "ERRO planilha nao encontrada: $planilha (de dois cliques no atualizar-dash.cmd para escolher de novo)"; return }
   try { $bytes = LerBytes $planilha } catch { Diz 'ERRO nao consegui ler a planilha (tento de novo no proximo ciclo)'; return }
+  if (-not (EhExcel $bytes)) { Diz ('ERRO o arquivo escolhido nao e uma planilha do Excel salva neste PC (parece um atalho do OneDrive/SharePoint): ' + $planilha + ' -- de dois cliques no atualizar-dash.cmd e escolha o arquivo sincronizado na pasta do OneDrive.'); return }
   $h = @{ Authorization = "Bearer $token"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'npe-frotakm' }
   $url = "$API/repos/$REPO/contents/$DESTINO"
   $atual = $null
@@ -157,6 +159,14 @@ Write-Host '=== Configuracao do envio automatico (Frota KM) ==='
 Write-Host '1) Escolha o arquivo Excel na janela que vai abrir...'
 $p = EscolherPlanilha
 if (-not $p) { Write-Host 'Nenhum arquivo escolhido. A configuracao anterior foi mantida.'; return }
+try { $okX = EhExcel (LerBytes $p) } catch { $okX = $false }
+if (-not $okX) {
+  Write-Host ''
+  Write-Host 'ATENCAO: esse arquivo nao e uma planilha do Excel salva neste PC.'
+  Write-Host 'Parece um ATALHO do OneDrive/SharePoint (so o link da nuvem). Escolha o arquivo de verdade,'
+  Write-Host 'na pasta do OneDrive sincronizada no PC (ex.: C:\Users\voce\OneDrive - NPE...\). Nada foi alterado.'
+  return
+}
 SalvarCfg $p; $cfg = LerCfg
 Diz ('Planilha configurada: ' + $cfg.planilha)
 if (-not $token) { Write-Host '2) Token do GitHub'; $token = PedirToken; if (-not $token) { Write-Host 'Sem token. Rode de novo para terminar a configuracao.'; return } }

@@ -7,6 +7,7 @@ Mesma regra do botão "Atualizar dados" do dashboard:
 - a semana nova entra no histórico; a mesma semana (mesma data de início) é substituída.
 """
 import datetime as dt, glob, json, os, re, sys
+import zipfile
 import openpyxl
 
 APP_ID, APP_VERSAO = 'npe-frotakm', '1.7.0'
@@ -84,8 +85,13 @@ def main():
     semanas = {s.get('ini') or '': s for s in base.get('semanas', [])}
     arquivos = sorted(glob.glob(os.path.join(RAIZ, 'planilha', '*.xlsx')), key=os.path.getmtime)
     arquivos = [a for a in arquivos if not os.path.basename(a).startswith('~$')]  # ignora arquivo temporário do Excel
+    validos = [a for a in arquivos if zipfile.is_zipfile(a)]
+    for a in sorted(set(arquivos) - set(validos)):
+        print(f"::warning::{os.path.basename(a)} não é uma planilha do Excel de verdade (parece um atalho do OneDrive/SharePoint). Ignorado; o dados.json não mudou.")
+    arquivos = validos
     if not arquivos:
-        sys.exit('nenhuma planilha em planilha/*.xlsx')
+        print('Nenhuma planilha válida em planilha/. Nada a fazer.')
+        return
     for a in arquivos:
         for s in ler(a):
             semanas[s['ini'] or ''] = s
