@@ -10,6 +10,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 
 | Versão | O que mudou |
 |---|---|
+| 1.6.0 | `atualizar-dash.cmd`: escolhe o Excel numa janela e liga o envio a cada 15 min sozinho (configuração única) |
 | 1.5.0 | `atualizar-dash.cmd` sem Git: envia só a planilha pela API do GitHub com um token |
 | 1.4.0 | Atualização automática: `scripts/atualizar-dash.cmd` envia a planilha a cada 15 min e o GitHub Actions gera o `dados.json` |
 | 1.3.0 | Identificação própria do painel (`npe-frotakm`) e versão no rodapé |
@@ -19,13 +20,15 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 
 ## Atualização automática (a cada 15 min)
 
-1. Baixe `scripts/atualizar-dash.cmd`, ajuste no topo o caminho da `$PLANILHA` e salve. Não precisa instalar nada.
-2. Dê dois cliques nele. Na primeira vez ele pede um token do GitHub com **Contents: Read and write** neste repositório. O token fica guardado criptografado, só para o usuário do Windows, em `%LOCALAPPDATA%\NPE-FrotaKM\token.txt`.
-3. A cada 15 min ele compara a planilha com a que está no GitHub e envia para `planilha/Planilha_KM.xlsx` só quando mudou. O histórico fica em `%LOCALAPPDATA%\NPE-FrotaKM\envios.log`.
-4. O GitHub Actions (`.github/workflows/atualizar-dados.yml`) roda `scripts/atualizar_dados.py`, junta a semana ao histórico e publica o `dados.json`.
+Configuração feita uma vez só, em cada PC:
 
-Para rodar sem janela aberta, use o Agendador de Tarefas do Windows:
+1. Baixe `scripts/atualizar-dash.cmd` e salve numa pasta fixa (ex.: `C:\NPE\`). Não precisa instalar nada.
+2. Dê dois cliques nele. Abre uma janela para **escolher o arquivo Excel**. Depois ele pede o token do GitHub (**Contents: Read and write** neste repositório).
+3. Pronto: ele envia a planilha na hora e cria uma tarefa no Agendador do Windows (`NPE Frota KM - atualizar dashboard`) que envia a cada 15 min, sem abrir janela, só quando a planilha mudou.
+4. Dois cliques de novo servem só para **refazer a configuração** (outro arquivo ou outro token).
 
-```
-schtasks /create /tn "NPE Frota KM" /sc minute /mo 15 /tr "\"C:\NPE\atualizar-dash.cmd\" /uma" /f
-```
+Arquivos guardados no PC, em `%LOCALAPPDATA%\NPE-FrotaKM\`: `config.json` (caminho da planilha), `token.txt` (criptografado, só o usuário do Windows lê) e `envios.log` (histórico).
+
+No GitHub, o Actions (`.github/workflows/atualizar-dados.yml`) roda `scripts/atualizar_dados.py`, junta a semana ao histórico e publica o `dados.json`.
+
+Se o `.cmd` mudar de pasta, dê dois cliques nele de novo e refaça a configuração, para a tarefa apontar para o lugar novo.
