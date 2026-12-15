@@ -10,6 +10,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 
 | Versão | O que mudou |
 |---|---|
+| 1.12.0 | Novo ícone (velocímetro no azul NPE #324587) na aba, no celular e no cabeçalho; ícones antigos substituídos |
 | 1.11.0 | Painel nunca volta para dados mais antigos (cache do site); recarrega sozinho quando sai versão nova, mantendo os filtros; botão azul envia a planilha (mesmo caminho do PC) |
 | 1.9.1 | Sai a opção "Trocar o Excel do botão Atualizar agora"; o "Atualizar dados" passa a definir o arquivo do botão azul |
 | 1.9.0 | Painel confere o GitHub a cada 30 s e redesenha assim que os dados mudam (sem o cache de até 10 min do site); botão Atualizar agora só no modo editor |
