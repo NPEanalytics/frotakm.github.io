@@ -1,7 +1,89 @@
 {
  "app": "npe-frotakm",
- "versao": "1.15.0",
- "atualizado": "2026-12-15T18:30:08Z",
+ "versao": "1.17.0",
+ "atualizado": "2026-12-15T19:55:03Z",
+ "cadastro": [
+  {
+   "placa": "TWY4G94",
+   "resp": "WENDEL/JULIA/PEDRO",
+   "fq": 3000
+  },
+  {
+   "placa": "TWY4G95",
+   "resp": "ATENDIMENTO CANTEIRO/GLEISSON",
+   "fq": 3000
+  },
+  {
+   "placa": "TCD7B22",
+   "resp": "MARCOS",
+   "fq": null
+  },
+  {
+   "placa": "SYY1A00",
+   "resp": "WAGNER",
+   "fq": null
+  },
+  {
+   "placa": "SYY1A90",
+   "resp": "WARLEY",
+   "fq": null
+  },
+  {
+   "placa": "TCB3C83",
+   "resp": "DEIVISON",
+   "fq": null
+  },
+  {
+   "placa": "TZK6I90",
+   "resp": "ERIVELTON",
+   "fq": null
+  },
+  {
+   "placa": "TYP8H83",
+   "resp": "WILBER",
+   "fq": null
+  },
+  {
+   "placa": "TEA8E66",
+   "resp": "VICENTE/MATIAS",
+   "fq": null
+  },
+  {
+   "placa": "TCE9C96",
+   "resp": "UENIO/LEANDRO",
+   "fq": null
+  },
+  {
+   "placa": "TWY8F14",
+   "resp": "TIAGO/LUIZ",
+   "fq": null
+  },
+  {
+   "placa": "RNN8I10",
+   "resp": "NILTON/VICENTE",
+   "fq": null
+  },
+  {
+   "placa": "TXK2E42",
+   "resp": "CRISTIANO/RAMOM",
+   "fq": null
+  },
+  {
+   "placa": "TXK2E53",
+   "resp": "CARLOS/JOÃO",
+   "fq": null
+  },
+  {
+   "placa": "TEC6E39",
+   "resp": "Gabriel",
+   "fq": null
+  },
+  {
+   "placa": "RVO6B96",
+   "resp": "DEIVID",
+   "fq": null
+  }
+ ],
  "semanas": [
   {
    "ini": "2026-11-03",
@@ -147,7 +229,8 @@
      "ki": 53672,
      "kf": 54096,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": 3000
     },
     {
      "placa": "TWY4G95",
@@ -155,7 +238,8 @@
      "ki": 50343,
      "kf": 50983,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": 3000
     },
     {
      "placa": "TCD7B22",
@@ -163,7 +247,8 @@
      "ki": 83489,
      "kf": 84139,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "SYY1A00",
@@ -171,7 +256,8 @@
      "ki": 18689,
      "kf": 19199,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "SYY1A90",
@@ -179,15 +265,17 @@
      "ki": 28768,
      "kf": 29620,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "TCB3C83",
-     "resp": "JUCELINO",
+     "resp": "DEIVISON",
      "ki": 19211,
      "kf": 20070,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "TZK6I90",
@@ -195,7 +283,8 @@
      "ki": 24310,
      "kf": 25291,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "TYP8H83",
@@ -203,7 +292,8 @@
      "ki": 30766,
      "kf": 31462,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "TEA8E66",
@@ -211,7 +301,8 @@
      "ki": 79202,
      "kf": 80022,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "TCE9C96",
@@ -219,7 +310,8 @@
      "ki": 84949,
      "kf": 85687,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "TWY8F14",
@@ -227,7 +319,8 @@
      "ki": 54818,
      "kf": 56735,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "RNN8I10",
@@ -235,7 +328,8 @@
      "ki": 112724,
      "kf": 113758,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "TXK2E42",
@@ -243,7 +337,8 @@
      "ki": 55480,
      "kf": 58273,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "TXK2E53",
@@ -251,7 +346,8 @@
      "ki": 65535,
      "kf": 66440,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "TEC6E39",
@@ -259,7 +355,8 @@
      "ki": 53326,
      "kf": 56407,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     },
     {
      "placa": "RVO6B96",
@@ -267,7 +364,8 @@
      "ki": 190901,
      "kf": 192689,
      "obs": "",
-     "conf": ""
+     "conf": "",
+     "fq": null
     }
    ]
   }
