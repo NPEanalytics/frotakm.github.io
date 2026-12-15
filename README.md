@@ -11,6 +11,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 | Versão | O que mudou |
 |---|---|
 | 1.13.0 | `atualizar-dash.cmd` só lê a planilha salva no PC (sem OneDrive/link); recusa atalhos |
+| 1.14.0 | Nova aba **Horas Extras** (ranking, por dia, lançamentos, alerta de 55h, exportar Excel) aguardando os dados; site vira **PWA** (instalável, abre sem internet) |
 | 1.12.0 | Novo ícone (velocímetro no azul NPE #324587) na aba, no celular e no cabeçalho; ícones antigos substituídos |
 | 1.11.0 | Painel nunca volta para dados mais antigos (cache do site); recarrega sozinho quando sai versão nova, mantendo os filtros; botão azul envia a planilha (mesmo caminho do PC) |
 | 1.9.1 | Sai a opção "Trocar o Excel do botão Atualizar agora"; o "Atualizar dados" passa a definir o arquivo do botão azul |
@@ -47,3 +48,20 @@ O painel aberto confere a cada **30 segundos**, direto na API do GitHub, se o `d
 ## Botão "Atualizar agora" (só no modo editor)
 
 Aparece na barra das abas só no modo editor. Lê o Excel deste PC e envia a planilha para `planilha/Planilha_KM.xlsx` (o mesmo caminho do envio automático); o GitHub gera o `dados.json` e todos veem em cerca de 1 minuto. Se o arquivo do navegador for diferente do original no OneDrive, o próximo envio do PC volta para o original. No Chrome e no Edge o navegador lembra o arquivo depois da primeira escolha. Para trocar, use o menu ▲ → "Atualizar dados (publicar planilha)": o arquivo escolhido ali passa a ser o do botão azul. Nos outros navegadores ele pede o arquivo a cada clique.
+
+## Aba Horas Extras
+
+Layout pronto, aguardando a planilha. Os dados virão de `horas-extras.json` (ao lado do `index.html`):
+
+```json
+{"app":"npe-frotakm","tipo":"horas-extras","arquivo":"HE.xlsx","excluidos":13,
+ "lancamentos":[{"data":"2026-11-21","mat":"123456","nome":"Fulano","cc":"CC01","h70":2.5,"h100":0}]}
+```
+
+`h70`/`h100` em horas decimais. Colaboradores com 55h ou mais no período filtrado ficam em vermelho.
+
+## Instalar como aplicativo (PWA)
+
+No Chrome/Edge do computador: ícone de instalar na barra de endereço (ou menu ⋮ → *Instalar Frota KM*).
+No Android: menu ⋮ → *Adicionar à tela inicial*. No iPhone (Safari): Compartilhar → *Adicionar à Tela de Início*.
+O app abre em janela própria, atualiza sozinho e mostra os últimos dados mesmo sem internet.

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.13.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.14.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -16,6 +16,11 @@ try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-fro
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frota KM">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" crossorigin="anonymous">
 <style>
 /* Mesmo layout do Dashboard NPE: faixa verde com filtros, abas, grade de cartões brancos sobre fundo claro */
@@ -124,6 +129,50 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;z-index:50;max-width:90%}
 #toast[hidden]{display:none}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+/* ---------- Horas Extras ---------- */
+.hetop{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.hetop .info{flex:1;min-width:220px;color:var(--muted)}
+.hetop .info b{color:var(--ink);font-weight:600}
+.hbtn{height:34px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.hbtn:hover:not(:disabled){background:var(--track)}
+.hbtn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.hbtn.dark:hover:not(:disabled){filter:brightness(1.12);background:var(--navy)}
+.hbtn:disabled{opacity:.5;cursor:not-allowed}
+.hekpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.hekpis .card{padding:12px 16px}
+.hekpis span{display:block;font-size:12px;color:var(--muted)}
+.hekpis b{display:block;font-family:var(--disp);font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.hekpis .alerta b{color:var(--red)}
+.hefil{display:grid;grid-template-columns:2fr 1.3fr 1fr 1fr auto;gap:10px 12px;align-items:end}
+.hefil label{display:block;font-size:12px;font-weight:600;margin-bottom:3px;color:var(--muted)}
+.hefil input,.hefil select{width:100%;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
+.hesub{display:flex;gap:8px;flex-wrap:wrap}
+.hesub button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 16px;font:inherit;font-weight:600;cursor:pointer}
+.hesub button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.hehead{display:flex;align-items:flex-start;gap:10px 16px;flex-wrap:wrap;margin-bottom:10px}
+.hehead .tt{flex:1;min-width:220px}
+.hehead h3{margin:0}
+.hehead p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.hehead .chk{display:flex;align-items:center;gap:6px;font-weight:500;cursor:pointer;height:34px}
+.hetab th{background:var(--navy)}
+.hetab td.tot{font-weight:700}
+.hetab tr.al td{background:rgba(201,56,46,.10)}
+.hetab tr.al td.alc{color:var(--red);font-weight:600}
+.hetab tbody tr{cursor:default}
+.hevazio{padding:34px 10px;text-align:center;color:var(--muted)}
+.hevazio b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+main[data-p="horas-extras"] .tw{max-height:560px}
+body.p-he #semBox,body.p-he #filters,body.p-he #chips{display:none!important}
+@media(max-width:980px){.hekpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hefil{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.hekpis,.hefil{grid-template-columns:1fr}}
+@media (min-width:981px) and (min-height:600px){
+ main[data-p="horas-extras"]{grid-template-rows:auto auto auto auto minmax(0,1fr)}
+ main[data-p="horas-extras"] .card{overflow:visible}
+ main[data-p="horas-extras"] .card.hetop{flex-direction:row;align-items:center;padding:12px 16px}
+ main[data-p="horas-extras"] .helist{padding:12px 16px}
+ main[data-p="horas-extras"] .helist{overflow:hidden}
+ main[data-p="horas-extras"] .hekpis b{font-size:26px}
+}
 /* Modo "tela cheia": em telas largas a página cabe na janela, sem rolar */
 @media (min-width:981px) and (min-height:600px){
  html,body{height:100%}
@@ -246,7 +295,7 @@ const F={placa:new Set(),resp:new Set()};
 const DIMS=[{k:'placa',n:'Placa'},{k:'resp',n:'Responsável'}];
 const okF=(r,ign)=>DIMS.every(d=>d.k===ign||!F[d.k].size||F[d.k].has(r[d.k]));
 const regsSem=()=>semsPer().flatMap(s=>s.registros);
-const PAGES=[{id:'visao-geral',name:'Visão Geral',fn:pgGeral}];let page=PAGES[0];
+const PAGES=[{id:'visao-geral',name:'Visão Geral',fn:pgGeral},{id:'horas-extras',name:'Horas Extras',fn:pgHE,depois:heLigar}];let page=PAGES.find(p=>'#'+p.id===location.hash)||PAGES[0];
 
 /* ---------- gráficos (ECharts) ---------- */
 const C={};let charts=[],post=[],cid=0;
@@ -263,6 +312,71 @@ const card=(cls,t,body)=>`<section class="card ${cls}">${t?`<h3>${t}</h3>`:''}${
 const kpi=(v,l,cls='',sub='')=>`<div class="kpi"><b class="${cls}">${v}</b><span>${l}</span>${sub?`<em>${sub}</em>`:''}</div>`;
 const togg=(k,v)=>{F[k].has(v)?F[k].delete(v):F[k].add(v);draw()};
 const ST_COR=()=>({'OK':C.teal,'Verificar KM':C.red,'Sem leitura':C.amber});
+
+/* ---------- página: Horas Extras ----------
+   Dados em horas-extras.json (ao lado do index.html), quando a planilha de HE for definida:
+   {app:'npe-frotakm',tipo:'horas-extras',arquivo,atualizado,excluidos,lancamentos:[{data:'AAAA-MM-DD',mat,nome,cc,h70,h100}]}
+   h70/h100 em horas decimais. Alerta: 55h ou mais no período filtrado. */
+let HE=null,HE_TXT='';const HE_LIM=55;
+const HF={q:'',cc:'*',ini:'',fim:'',vis:'ranking',alertas:false};
+const hm=h=>{if(h==null||isNaN(h))return '–';const m=Math.round(h*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+const dBRc=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
+const heL=()=>(HE&&Array.isArray(HE.lancamentos))?HE.lancamentos:[];
+async function carregarHE(){if(document.hidden)return;try{const r=await fetch('horas-extras.json',{cache:'no-cache'});if(!r.ok)return;const t=await r.text();if(t===HE_TXT)return;const J=JSON.parse(t);if(J&&J.app&&J.app!==APP.id)return;HE_TXT=t;HE=J;if(page.id==='horas-extras')draw()}catch(_){}}
+setInterval(carregarHE,2*60*1000);
+function heFiltrados(){const q=HF.q.trim().toLowerCase();
+ return heL().filter(l=>(!q||String(l.nome||'').toLowerCase().includes(q)||String(l.mat||'').toLowerCase().includes(q))&&(HF.cc==='*'||l.cc===HF.cc)&&(!HF.ini||l.data>=HF.ini)&&(!HF.fim||l.data<=HF.fim))}
+function heRanking(L){const m=new Map();L.forEach(l=>{const k=String(l.mat||l.nome);let o=m.get(k);if(!o)m.set(k,o={mat:l.mat||'',nome:l.nome||'',cc:l.cc||'',h70:0,h100:0,dias:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;if((+l.h70||0)+(+l.h100||0)>0)o.dias.add(l.data)});
+ return [...m.values()].map(o=>Object.assign(o,{tot:o.h70+o.h100,nd:o.dias.size,al:o.h70+o.h100>=HE_LIM})).filter(o=>o.tot>0).sort((a,b)=>b.tot-a.tot||String(a.nome).localeCompare(b.nome))}
+function pgHE(){
+ const L=heL(),ccs=uniq(L.map(l=>l.cc).filter(Boolean)).sort(),ds=L.map(l=>l.data).filter(Boolean).sort();
+ const per=ds.length?dBRc(ds[0])+' a '+dBRc(ds[ds.length-1]):'período ainda não carregado';
+ const info=HE?`<b>${esc(HE.arquivo||'horas-extras.json')}</b> · ${per} · ${fmt(L.length)} lançamentos${HE.excluidos?' · '+fmt(HE.excluidos)+' NA excluídos':''}`
+  :'<b>Aguardando a planilha de horas extras</b> · os números aparecem aqui assim que os dados forem publicados';
+ const o=(v,t,c)=>`<option value="${esc(v)}"${v===c?' selected':''}>${esc(t)}</option>`;
+ return `<section class="card c12 hetop"><div class="info">${info}</div>
+  <button class="hbtn" type="button" disabled title="Disponível quando o modelo da planilha de horas extras for definido">Selecionar pasta</button>
+  <button class="hbtn dark" type="button" disabled title="Disponível quando o modelo da planilha de horas extras for definido">Abrir planilha</button></section>
+ <div class="c12 hekpis" id="heKpis"></div>
+ <section class="card c12"><div class="hefil">
+  <div><label for="heQ">Colaborador</label><input id="heQ" type="search" placeholder="Busque por nome ou matrícula" value="${esc(HF.q)}"></div>
+  <div><label for="heCC">Centro de custo</label><select id="heCC">${o('*','Todos',HF.cc)}${ccs.map(c=>o(c,c,HF.cc)).join('')}</select></div>
+  <div><label for="heIni">Data inicial</label><input id="heIni" type="date" value="${HF.ini}"></div>
+  <div><label for="heFim">Data final</label><input id="heFim" type="date" value="${HF.fim}"></div>
+  <div><button class="hbtn" id="heLimpar" type="button">Limpar filtros</button></div></div></section>
+ <div class="c12 hesub" id="heSub">${[['ranking','Ranking'],['dia','Detalhado por dia'],['lanc','Lançamentos']].map(([k,t])=>`<button type="button" data-v="${k}" class="${HF.vis===k?'on':''}">${t}</button>`).join('')}</div>
+ <section class="card c12 helist" id="heLista"></section>`}
+function heVista(){const L=heFiltrados(),R=heRanking(L),al=R.filter(r=>r.al);
+ const k=(t,v,c='')=>`<div class="card ${c}"><span>${t}</span><b>${v}</b></div>`;
+ $('#heKpis').innerHTML=k('Total de horas extras',HE?hm(sum(R,r=>r.tot)):'–')+k('HE 70%',HE?hm(sum(R,r=>r.h70)):'–')+k('HE 100%',HE?hm(sum(R,r=>r.h100)):'–')+k('Colaboradores com HE',HE?fmt(R.length):'–')+k('Colaboradores com '+HE_LIM+'h ou mais',HE?fmt(al.length):'–','alerta');
+ const vazio=t=>`<div class="hevazio">${t}</div>`;let cab,head,rows,cols;
+ if(HF.vis==='ranking'){const V=HF.alertas?al:R;
+  head=`<div class="hehead"><div class="tt"><h3>Ranking de horas extras</h3><p>Em vermelho, colaboradores com ${HE_LIM}h ou mais no período filtrado.</p></div>
+   <label class="chk"><input type="checkbox" id="heAl"${HF.alertas?' checked':''}> Somente alertas</label><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
+  cols=['Posição','Matrícula','Nome','CC','HE 70%','HE 100%','Total HE','Dias com HE','Alerta'];
+  rows=V.map((r,i)=>({al:r.al,c:[i+1,r.mat,r.nome,r.cc,hm(r.h70),hm(r.h100),hm(r.tot),r.nd,r.al?HE_LIM+'h ou mais':'—']}));cab='ranking'}
+ else if(HF.vis==='dia'){const m=new Map();L.forEach(l=>{let o=m.get(l.data);if(!o)m.set(l.data,o={data:l.data,h70:0,h100:0,col:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;o.col.add(l.mat||l.nome)});
+  head=`<div class="hehead"><div class="tt"><h3>Horas extras por dia</h3><p>Soma das horas lançadas em cada dia do período filtrado.</p></div><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
+  cols=['Data','Colaboradores','HE 70%','HE 100%','Total HE'];
+  rows=[...m.values()].sort((a,b)=>a.data<b.data?-1:1).map(o=>({c:[dBRc(o.data),o.col.size,hm(o.h70),hm(o.h100),hm(o.h70+o.h100)]}));cab='por-dia'}
+ else{head=`<div class="hehead"><div class="tt"><h3>Lançamentos</h3><p>Cada linha da planilha de horas extras, dentro dos filtros.</p></div><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
+  cols=['Data','Matrícula','Nome','CC','HE 70%','HE 100%','Total HE'];
+  rows=L.slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:String(a.nome).localeCompare(b.nome)).map(l=>({c:[dBRc(l.data),l.mat,l.nome,l.cc,hm(+l.h70||0),hm(+l.h100||0),hm((+l.h70||0)+(+l.h100||0))]}));cab='lancamentos'}
+ const num=c=>/^(Posição|HE|Total|Dias|Colaboradores)/.test(c),it=c=>c==='Total HE';
+ const corpo=!HE?vazio('<b>Aguardando dados</b>A tabela será preenchida quando a planilha de horas extras for enviada.')
+  :!rows.length?vazio('Nenhum lançamento para os filtros escolhidos.')
+  :`<div class="tw"><table class="hetab"><thead><tr>${cols.map(c=>`<th${num(c)?' class="n"':''}>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.al?' class="al"':''}>${r.c.map((v,i)=>`<td class="${num(cols[i])?'n':''}${it(cols[i])?' tot':''}${cols[i]==='Alerta'?' alc':''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ $('#heLista').innerHTML=head+corpo;
+ const ex=$('#heExp');ex.disabled=!HE||!rows.length;ex.onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([cols,...rows.map(r=>r.c)]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Horas extras');XLSX.writeFile(wb,'horas-extras-'+cab+'.xlsx')};
+ const a=$('#heAl');if(a)a.onchange=()=>{HF.alertas=a.checked;heVista()}}
+function heLigar(){let t;
+ $('#heQ').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{HF.q=e.target.value;heVista()},150)};
+ $('#heCC').onchange=e=>{HF.cc=e.target.value;heVista()};
+ $('#heIni').onchange=e=>{HF.ini=e.target.value;heVista()};
+ $('#heFim').onchange=e=>{HF.fim=e.target.value;heVista()};
+ $('#heLimpar').onclick=()=>{Object.assign(HF,{q:'',cc:'*',ini:'',fim:'',alertas:false});draw()};
+ $('#heSub').querySelectorAll('button').forEach(b=>b.onclick=()=>{HF.vis=b.dataset.v;$('#heSub').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));heVista()});
+ heVista()}
 
 /* ---------- página: Visão Geral ---------- */
 function pgGeral(){
@@ -357,7 +471,7 @@ function renderChips(){const it=[];DIMS.forEach(d=>F[d.k].forEach(v=>it.push(`<b
 function draw(){if(!DB)return;
  charts.forEach(c=>c.dispose());charts=[];post=[];cid=0;readC();
  $('#tabs').innerHTML=PAGES.map(p=>`<a href="#${p.id}" class="${p===page?'on':''}">${p.name}</a>`).join('');
- renderSem();renderFilters();renderChips();$('#main').dataset.p=page.id;$('#main').innerHTML=page.fn();post.forEach(f=>f());
+ renderSem();renderFilters();renderChips();$('#main').dataset.p=page.id;document.body.classList.toggle('p-he',page.id==='horas-extras');$('#main').innerHTML=page.fn();post.forEach(f=>f());if(page.depois)page.depois();
  const at=quando(DB)?new Date(quando(DB)).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}):'';
  $('#foot').textContent=APP.nome+' v'+APP.versao+' · '+(SRC==='preview'?'Prévia local da planilha (não publicada)':'Dados publicados')+(at?' · atualizado em '+at:'')+' · '+DB.semanas.length+' semana(s) no histórico';
  $('#reset').hidden=SRC!=='preview'}
@@ -464,7 +578,7 @@ let TXT='',TAG='';
 const AUTO_MS=30*1000,API_ARQ=()=>'https://api.github.com/repos/'+GH.repo+'/contents/'+GH.arq+'?ref='+GH.branch;
 let API_TAG='',API_OFF=0;
 async function init(){
- try{const r=await fetch(GH.arq,{cache:'no-cache'});if(r.ok){const t=await r.text();TXT=t;load(JSON.parse(t),'publicado');autoAtualizar();return}}catch(_){}
+ try{const r=await fetch(GH.arq,{cache:'no-cache'});if(r.ok){const t=await r.text();TXT=t;load(JSON.parse(t),'publicado');autoAtualizar();carregarHE();return}}catch(_){}
  $('#main').innerHTML=card('c12','','<div class="empty">Nenhum dado encontrado. Coloque o arquivo dados.json ao lado do index.html ou use o menu ▲ para abrir a planilha.</div>')}
 async function lerDireto(forcar){ // devolve o texto novo, '' se não mudou; lança erro se a API não respondeu
  const h={Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'};const tk=ghTok();if(tk)h.Authorization='Bearer '+tk;
@@ -495,6 +609,8 @@ async function versaoNova(){if(document.hidden||!navigator.onLine||ddOpen||!menu
  try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/versao:'([^']+)'/);
   if(m&&m[1]!==APP.versao){try{sessionStorage.setItem(APP.id+'-estado',JSON.stringify({PER,F:{placa:[...F.placa],resp:[...F.resp]}}))}catch(_){}location.reload()}}catch(_){}}
 setInterval(versaoNova,2*60*1000);
+/* PWA: instala o service worker (site instalável e abrindo sem internet) */
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoAtualizar()});
 addEventListener('online',autoAtualizar);
 $('#reset').onclick=()=>{TXT='';init()};
