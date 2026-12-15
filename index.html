@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.14.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.15.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -267,13 +267,14 @@ function lerPlanilha(buf){
  const hi=rows.findIndex(r=>r.some(c=>typeof c==='string'&&c.trim().toLowerCase()==='placa'));
  if(hi<0)throw new Error('não encontrei a coluna "Placa" na aba '+nome);
  const H=rows[hi].map(c=>String(c||'').trim().toLowerCase()),col=k=>H.findIndex(h=>h.includes(k));
- const cP=col('placa'),cR=col('respons'),cI=col('km inicial'),cF=col('km final'),cS=col('semana  (final)')>=0?col('semana  (final)'):H.findIndex(h=>/semana.*final/.test(h)),cO=col('observa'),cC=col('conferido');
+ const cP=col('placa'),cR=col('respons'),cI=col('km inicial'),cF=col('km final'),cS=col('semana  (final)')>=0?col('semana  (final)'):H.findIndex(h=>/semana.*final/.test(h)),cO=col('observa'),cC=col('conferido'),cDI=H.indexOf('data inicial'),cDF=H.indexOf('data final');
  if(cI<0||cF<0)throw new Error('não encontrei as colunas "KM inicial" e "KM final"');
  const iniCab=dataCab(rows[hi][cI]),fimCab=dataCab(rows[hi][cF]);
  const num=v=>typeof v==='number'?v:(v!=null&&v!==''&&!isNaN(+String(v).replace(/\./g,'').replace(',','.'))?+String(v).replace(/\./g,'').replace(',','.'):null);
  const grupos={};
  rows.slice(hi+1).forEach(r=>{const p=r[cP];if(p==null||!String(p).trim())return;
-  let ini=iniCab,fim=fimCab;if(!ini&&cS>=0){ini=dataCel(r[cS]);fim=ini?addDias(ini,6):null}
+  let ini=cDI>=0?dataCel(r[cDI]):null,fim=ini&&cDF>=0?dataCel(r[cDF]):null; // modelo novo: datas em cada linha
+  if(ini){if(!fim)fim=addDias(ini,6)}else{ini=iniCab;fim=fimCab;if(!ini&&cS>=0){ini=dataCel(r[cS]);fim=ini?addDias(ini,6):null}}
   const k=ini||'';(grupos[k]=grupos[k]||{ini:ini,fim:fim,registros:[]}).registros.push({placa:String(p).trim().toUpperCase(),resp:String(r[cR]??'').trim(),ki:num(r[cI]),kf:num(r[cF]),obs:cO>=0?String(r[cO]??'').trim():'',conf:cC>=0?String(r[cC]??'').trim():''})});
  const sem=Object.values(grupos);if(!sem.length)throw new Error('nenhuma placa preenchida na planilha');return sem}
 /* junta as semanas novas com o histórico: a mesma semana (mesma data de início) é substituída */

@@ -12,6 +12,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 |---|---|
 | 1.13.0 | `atualizar-dash.cmd` só lê a planilha salva no PC (sem OneDrive/link); recusa atalhos |
 | 1.14.0 | Nova aba **Horas Extras** (ranking, por dia, lançamentos, alerta de 55h, exportar Excel) aguardando os dados; site vira **PWA** (instalável, abre sem internet) |
+| 1.15.0 | Lê o **novo modelo da planilha**: colunas DATA INICIAL e DATA FINAL em cada linha (uma planilha pode ter várias semanas); o modelo antigo continua funcionando |
 | 1.12.0 | Novo ícone (velocímetro no azul NPE #324587) na aba, no celular e no cabeçalho; ícones antigos substituídos |
 | 1.11.0 | Painel nunca volta para dados mais antigos (cache do site); recarrega sozinho quando sai versão nova, mantendo os filtros; botão azul envia a planilha (mesmo caminho do PC) |
 | 1.9.1 | Sai a opção "Trocar o Excel do botão Atualizar agora"; o "Atualizar dados" passa a definir o arquivo do botão azul |

@@ -2,7 +2,8 @@
 
 Mesma regra do botão "Atualizar dados" do dashboard:
 - aba "Acompanhamento KM" (ou a primeira), linha de cabeçalho com a coluna "Placa";
-- semana = datas escritas nos títulos "KM inicial DATA: dd/mm/aa" e "KM final DATA dd/mm/aa"
+- semana = colunas "DATA INICIAL" e "DATA FINAL" de cada linha (modelo novo; uma planilha pode ter várias semanas);
+  sem essas datas: datas escritas nos títulos "KM inicial DATA: dd/mm/aa" e "KM final DATA dd/mm/aa"
   (sem data no título: coluna "SEMANA (FINAL)" como início e +6 dias como fim);
 - a semana nova entra no histórico; a mesma semana (mesma data de início) é substituída.
 """
@@ -10,7 +11,7 @@ import datetime as dt, glob, json, os, re, sys
 import zipfile
 import openpyxl
 
-APP_ID, APP_VERSAO = 'npe-frotakm', '1.14.0'
+APP_ID, APP_VERSAO = 'npe-frotakm', '1.15.0'
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARQ = os.path.join(RAIZ, 'dados.json')
 
@@ -53,6 +54,8 @@ def ler(caminho):
     H = [str(c or '').strip().lower() for c in rows[hi]]
     col = lambda k: next((i for i, h in enumerate(H) if k in h), -1)
     cP, cR, cI, cF, cO, cC = col('placa'), col('respons'), col('km inicial'), col('km final'), col('observa'), col('conferido')
+    cDI = H.index('data inicial') if 'data inicial' in H else -1
+    cDF = H.index('data final') if 'data final' in H else -1
     cS = next((i for i, h in enumerate(H) if re.search(r'semana.*final', h)), -1)
     if cI < 0 or cF < 0:
         raise ValueError('não encontrei as colunas "KM inicial" e "KM final"')
@@ -62,11 +65,17 @@ def ler(caminho):
         p = r[cP] if cP < len(r) else None
         if p is None or not str(p).strip():
             continue
-        ini, fim = ini_cab, fim_cab
+        cel = lambda c: r[c] if 0 <= c < len(r) else None
+        ini = data_celula(cel(cDI)) if cDI >= 0 else None
+        fim = data_celula(cel(cDF)) if ini and cDF >= 0 else None
+        if ini and not fim:
+            fim = (dt.date.fromisoformat(ini) + dt.timedelta(days=6)).isoformat()
+        if not ini:
+            ini, fim = ini_cab, fim_cab
         if not ini and cS >= 0:
             ini = data_celula(r[cS])
             fim = (dt.date.fromisoformat(ini) + dt.timedelta(days=6)).isoformat() if ini else None
-        txt = lambda c: str(r[c] if c >= 0 and r[c] is not None else '').strip()
+        txt = lambda c: str(cel(c) if cel(c) is not None else '').strip()
         g = grupos.setdefault(ini or '', {'ini': ini, 'fim': fim, 'registros': []})
         g['registros'].append({'placa': str(p).strip().upper(), 'resp': txt(cR), 'ki': numero(r[cI]),
                                'kf': numero(r[cF]), 'obs': txt(cO), 'conf': txt(cC)})
