@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.16.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.17.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -129,6 +129,21 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;z-index:50;max-width:90%}
 #toast[hidden]{display:none}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+/* ---------- controle de franquia ---------- */
+.fqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.fqv{border:1px solid var(--line);border-left:5px solid var(--fc);border-radius:6px;padding:8px 12px;cursor:pointer;background:var(--card)}
+.fqv:hover{background:var(--track)}
+.fqv .l1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fqv .l1 b{font-size:15px}
+.fqv .l1 strong{font-family:var(--disp);font-size:22px;font-weight:600;color:var(--fc);font-variant-numeric:tabular-nums}
+.fqv .rs{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fqv .bar{position:relative;height:10px;border-radius:5px;background:var(--track);margin:6px 0 4px;overflow:hidden}
+.fqv .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--fc)}
+.fqv .bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.35}
+.fqv .l3{display:flex;justify-content:space-between;gap:8px;white-space:nowrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fqv .l3 em{font-style:normal;font-weight:600;color:var(--fc)}
+.fqleg{display:inline-flex;gap:12px;margin-left:10px;font-family:var(--font);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
+.fqleg span{display:inline-flex;align-items:center;gap:4px}.fqleg i{width:10px;height:10px;border-radius:50%;display:inline-block}
 /* ---------- Horas Extras ---------- */
 .hetop{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
 .hetop .info{flex:1;min-width:220px;color:var(--muted)}
@@ -183,6 +198,8 @@ body.p-he #semBox,body.p-he #filters,body.p-he #chips{display:none!important}
  main{flex:1 1 auto;min-height:0;padding-block:10px 6px;gap:10px}
  footer{padding-bottom:6px}
  main[data-p="visao-geral"]{grid-template-rows:auto minmax(0,1fr) minmax(0,1.25fr)}
+ main[data-p="visao-geral"].fq{grid-template-rows:auto auto minmax(0,1fr) minmax(0,1.25fr)}
+ .fqs{max-height:150px;overflow:auto}
  .card{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:10px 14px}
  .card h3{flex:0 0 auto;margin-bottom:6px;font-size:14px}
  .card>.chart{height:auto!important;flex:1 1 0;min-height:0}
@@ -249,7 +266,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
    KM rodados = KM final − KM inicial (igual à fórmula da planilha).
    Status: "Sem leitura" quando falta KM inicial ou final; "Verificar KM" quando o final é menor que o inicial.
    Aba DADOS (cadastro): veículo cadastrado sem linha na semana entra como "Sem leitura".
-   KM FRANQUIA: franquia mensal; o uso soma o KM rodado do veículo nas semanas que começam no mesmo mês. */
+   KM FRANQUIA: franquia mensal (vazia ou 0 na aba DADOS = sem limite, sempre OK); o uso soma o KM rodado do veículo nas semanas que começam no mesmo mês. */
 const FAIXAS=[{n:'Até 500 km',max:500},{n:'501 a 1.000 km',max:1000},{n:'1.001 a 2.000 km',max:2000},{n:'Acima de 2.000 km',max:Infinity}];
 function status(r){if(r.ki==null||r.kf==null)return 'Sem leitura';if(r.kf<r.ki)return 'Verificar KM';return 'OK'}
 function prep(D){
@@ -262,7 +279,8 @@ function prep(D){
   if(!(r.fq>0))r.fq=fqCad.get(r.placa)||null;const k=r.placa+'|'+r.mes;kmMes.set(k,(kmMes.get(k)||0)+(r.km||0))})});
  sem.forEach(s=>s.registros.forEach(r=>{r.kmMes=kmMes.get(r.placa+'|'+r.mes)||0;r.uso=r.fq>0?r.kmMes/r.fq:null}));
  return {atualizado:D.atualizado,cadastro:cad,semanas:sem}}
-const usoCor=u=>u==null?'':u>1?C.red:u>=.8?C.amber:C.green;
+const FQ_ALERTA=.8; // a partir de 80% da franquia: amarelo (quase passando); acima de 100%: vermelho
+const usoCor=u=>u==null?'':u>1?C.red:u>=FQ_ALERTA?C.amber:C.green;
 
 /* ---------- leitura da planilha (aba "Acompanhamento KM") ---------- */
 function dataCab(v){const m=String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0')}
@@ -424,7 +442,7 @@ function pgGeral(){
   ${kpi(fmt(media),'Média de KM por registro')}
   ${kpi(top?esc(top.placa):'–','Maior rodagem','',top?fmt(top.km)+' km · '+esc(top.resp):'')}
   ${kpi(fmt(pend.length),'Pendências (verificar / sem leitura)',pend.length?'neg':'ok')}
-  ${kpi(comFq.length?fmt(acima.length):'–','Acima da franquia no mês',acima.length?'neg':(comFq.length?'ok':''),comFq.length?comFq.length+' veículo(s) com franquia':'nenhuma franquia cadastrada')}
+  ${kpi(comFq.length?fmt(acima.length):'–','Passaram da franquia no mês',acima.length?'neg':(comFq.length?'ok':''),comFq.length?`<span style="color:${C.amber};font-weight:600">${comFq.filter(r=>r.uso>=FQ_ALERTA&&r.uso<=1).length} quase passando</span> · ${comFq.length} com franquia`:'nenhuma franquia cadastrada')}
  </div>`);
  // barras por veículo
  const hb=Math.max(240,P.length*20);
@@ -464,11 +482,20 @@ function pgGeral(){
  const RS=R.slice().sort((a,b)=>(b.ini||'').localeCompare(a.ini||'')||((b.km??-1)-(a.km??-1)));const mx=Math.max(1,...RS.map(r=>r.km||0));
  const cor=ST_COR();
  const tb=card('c7','Detalhamento por veículo <small>clique na linha para filtrar</small>',`<div class="tw"><table><thead><tr>${MULTI?'<th>Semana</th>':''}<th>Placa</th><th>Responsável / Motorista</th><th class="n">KM inicial</th><th class="n">KM final</th><th class="n">KM rodados</th><th class="n">% do total</th><th class="n">Franquia/mês</th><th class="n">Uso no mês</th><th>Status</th><th>Observações</th><th>Conferido por</th></tr></thead><tbody>
-  ${RS.map(r=>`<tr data-p="${esc(r.placa)}">${MULTI?`<td>${esc(r.sem)}</td>`:''}<td><b>${esc(r.placa)}</b></td><td>${esc(r.resp)}</td><td class="n">${fmt(r.ki)}</td><td class="n">${fmt(r.kf)}</td><td class="n">${fmt(r.km)}<span class="mini" style="width:${r.km?Math.round(r.km/mx*50):0}px"></span></td><td class="n">${r.km!=null&&tot?pct(r.km/tot):'–'}</td><td class="n">${r.fq>0?fmt(r.fq):'–'}</td><td class="n"${r.uso!=null?` style="color:${usoCor(r.uso)};font-weight:600" title="${fmt(r.kmMes)} km rodados no mês"`:''}>${r.uso!=null?pct(r.uso):'–'}</td><td><span class="pill"><i style="background:${cor[r.st]}"></i>${r.st}</span></td><td class="wrap">${esc(r.obs)}</td><td>${esc(r.conf)}</td></tr>`).join('')}
+  ${RS.map(r=>`<tr data-p="${esc(r.placa)}">${MULTI?`<td>${esc(r.sem)}</td>`:''}<td><b>${esc(r.placa)}</b></td><td>${esc(r.resp)}</td><td class="n">${fmt(r.ki)}</td><td class="n">${fmt(r.kf)}</td><td class="n">${fmt(r.km)}<span class="mini" style="width:${r.km?Math.round(r.km/mx*50):0}px"></span></td><td class="n">${r.km!=null&&tot?pct(r.km/tot):'–'}</td><td class="n">${r.fq>0?fmt(r.fq):'–'}</td><td class="n"${r.uso!=null?` style="color:${usoCor(r.uso)};font-weight:600" title="${fmt(r.kmMes)} km rodados no mês"`:` title="Sem KM franquia na aba DADOS: sem limite"`}>${r.uso!=null?pct(r.uso):'OK'}</td><td><span class="pill"><i style="background:${cor[r.st]}"></i>${r.st}</span></td><td class="wrap">${esc(r.obs)}</td><td>${esc(r.conf)}</td></tr>`).join('')}
   <tr class="tot">${MULTI?'<td></td>':''}<td>Total</td><td>${RS.length} registro(s)</td><td></td><td></td><td class="n">${fmt(tot)}</td><td class="n">${tot?'100%':'–'}</td><td></td><td class="n">${acima.length?acima.length+' acima':''}</td><td>${pend.length?pend.length+' pendência(s)':'Tudo OK'}</td><td></td><td></td></tr>
  </tbody></table></div>`);
  post.push(()=>document.querySelectorAll('#main tbody tr[data-p]').forEach(tr=>tr.onclick=()=>togg('placa',tr.dataset.p)));
- return k1+bar+donut+evo+tb}
+ // controle de franquia: carros com franquia não podem passar da quilometragem do mês
+ let fqc='';$('#main').classList.toggle('fq',comFq.length>0);
+ if(comFq.length){const V=comFq.slice().sort((a,b)=>b.uso-a.uso),perto=V.filter(r=>r.uso>=FQ_ALERTA&&r.uso<=1);
+  fqc=card('c12',`Controle de franquia de KM <small>${acima.length?`<b style="color:${C.red}">${acima.length} passou da franquia</b> · `:''}${perto.length?`<b style="color:${C.amber}">${perto.length} quase passando</b> · `:''}${V.length} veículo(s) com franquia</small><span class="fqleg"><span><i style="background:${C.green}"></i>Dentro</span><span><i style="background:${C.amber}"></i>Quase passando (≥ ${Math.round(FQ_ALERTA*100)}%)</span><span><i style="background:${C.red}"></i>Passou</span></span>`,
+   `<div class="fqs">${V.map(r=>{const c=usoCor(r.uso),rest=r.fq-r.kmMes,mes=MESES[+r.mes.slice(5,7)-1]||'';
+    return `<div class="fqv" style="--fc:${c}" data-p="${esc(r.placa)}" title="Clique para filtrar a placa"><div class="l1"><b>${esc(r.placa)}</b><strong>${pct(r.uso)}</strong></div><div class="rs">${esc(r.resp)}</div>
+     <div class="bar"><i style="width:${Math.min(100,r.uso*100).toFixed(1)}%"></i><u style="left:${FQ_ALERTA*100}%"></u></div>
+     <div class="l3"><span>${fmt(r.kmMes)} de ${fmt(r.fq)} km · ${esc(mes)}</span><em>${rest<0?'Passou '+fmt(-rest)+' km':r.uso>=FQ_ALERTA?'Faltam só '+fmt(rest)+' km':'Faltam '+fmt(rest)+' km'}</em></div></div>`}).join('')}</div>`);
+  post.push(()=>document.querySelectorAll('#main .fqv').forEach(d=>d.onclick=()=>togg('placa',d.dataset.p)))}
+ return k1+fqc+bar+donut+evo+tb}
 
 /* ---------- filtros do cabeçalho ---------- */
 function renderSem(){
