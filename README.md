@@ -10,6 +10,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 
 | Versão | O que mudou |
 |---|---|
+| 1.9.0 | Painel confere o GitHub a cada 30 s e redesenha assim que os dados mudam (sem o cache de até 10 min do site); botão Atualizar agora só no modo editor |
 | 1.8.0 | `atualizar-dash.cmd` aceita o **atalho do OneDrive**: o Excel do PC abre a planilha da nuvem e envia a cópia; só envia quando o conteúdo das abas muda |
 | 1.7.0 | Botão **Atualizar agora** na barra das abas; envio agendado roda escondido (sem abrir janela) |
 | 1.6.0 | `atualizar-dash.cmd`: escolhe o Excel numa janela e liga o envio a cada 15 min sozinho (configuração única) |
@@ -35,7 +36,10 @@ No GitHub, o Actions (`.github/workflows/atualizar-dados.yml`) roda `scripts/atu
 
 Se o `.cmd` mudar de pasta, dê dois cliques nele de novo e refaça a configuração, para a tarefa apontar para o lugar novo.
 
-## Botão "Atualizar agora" (barra das abas)
+## Atualização na tela
 
-- **Modo editor:** lê o Excel deste PC e publica o `dados.json` na hora. No Chrome e no Edge o navegador lembra o arquivo depois da primeira escolha. Para trocar, use o menu ▲ → "Trocar o Excel do botão Atualizar agora" (ou clique com Shift). Nos outros navegadores ele pede o arquivo a cada clique.
-- **Sem modo editor:** busca o `dados.json` direto do GitHub, sem esperar o cache do site.
+O painel aberto confere a cada **30 segundos**, direto na API do GitHub, se o `dados.json` mudou. Ele usa o ETag da última leitura, e a resposta "não mudou" (304) não gasta o limite de consultas. Quando muda, redesenha na hora, sem esperar o cache de até 10 min do GitHub Pages. Se a API não responder, usa o arquivo do site.
+
+## Botão "Atualizar agora" (só no modo editor)
+
+Aparece na barra das abas só no modo editor. Lê o Excel deste PC e publica o `dados.json` na hora. No Chrome e no Edge o navegador lembra o arquivo depois da primeira escolha. Para trocar, use o menu ▲ → "Trocar o Excel do botão Atualizar agora" (ou clique com Shift). Nos outros navegadores ele pede o arquivo a cada clique.
