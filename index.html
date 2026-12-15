@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.6.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.7.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -56,7 +56,14 @@ nav.tabs a:hover{color:var(--ink)}
 nav.tabs a.on{color:var(--teal);border-bottom-color:var(--teal);font-weight:600}
 .tabbar{position:relative;display:flex;align-items:stretch;background:var(--card);border-bottom:1px solid var(--line)}
 .tabbar nav.tabs{flex:1 1 auto;min-width:0}
-.menu{flex:0 0 auto;display:flex;align-items:center;padding-inline:8px max(16px,env(safe-area-inset-right,0px))}
+.menu{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding-inline:8px max(16px,env(safe-area-inset-right,0px))}
+.upd{height:34px;display:flex;align-items:center;gap:7px;padding:0 12px;background:var(--head);color:#fff;border:1px solid var(--head);border-radius:4px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.upd:hover{filter:brightness(1.12)}
+.upd:disabled{opacity:.7;cursor:wait}
+.upd svg{width:16px;height:16px;display:block}
+.upd.girando svg{animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media(max-width:560px){.upd span{display:none}.upd{padding:0 9px}}
 .menu-toggle{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:4px;cursor:pointer}
 .menu-toggle:hover,.menu-toggle[aria-expanded="true"]{color:var(--ink);background:var(--track)}
 .menu-toggle svg{width:18px;height:18px;display:block}
@@ -143,11 +150,15 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
 <div class="tabbar">
  <nav class="tabs wrap" id="tabs"></nav>
  <div class="menu">
+  <button class="upd" id="updNow" type="button" title="Atualizar os dados agora">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Atualizar agora</span>
+  </button>
   <button class="menu-toggle" id="menuBtn" type="button" aria-label="Atualizar dados" aria-haspopup="true" aria-expanded="false" aria-controls="menuPanel" title="Atualizar dados">
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>
   </button>
   <div class="menu-panel" id="menuPanel" hidden>
    <button class="btn" id="pub" type="button" hidden>Atualizar dados (publicar planilha)</button>
+   <button class="btn" id="trocaArq" type="button" hidden>Trocar o Excel do botão Atualizar agora</button>
    <button class="btn" id="prev" type="button">Ver planilha sem publicar</button>
    <button class="btn" id="pubSair" type="button" hidden>Sair do modo editor</button>
    <button class="btn" id="pubEntrar" type="button">Modo editor</button>
@@ -369,7 +380,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 const GH_REPO=(()=>{const h=location.hostname.match(/^([^.]+)\.github\.io$/i),seg=location.pathname.split('/').filter(Boolean)[0];return h?h[1]+'/'+(seg&&!/\.html?$/i.test(seg)?seg:h[1]+'.github.io'):'NPEanalytics/frotakm.github.io'})();
 const GH={repo:GH_REPO,branch:'main',chave:APP.id+'-gh-token',arq:'dados.json'};
 function ghTok(){try{return localStorage.getItem(GH.chave)||''}catch(_){return ''}}
-function editorUI(){const ed=!!ghTok();$('#pub').hidden=!ed;$('#pubSair').hidden=!ed;$('#pubEntrar').hidden=ed}
+function editorUI(){const ed=!!ghTok();$('#pub').hidden=!ed;$('#trocaArq').hidden=!ed||!('showOpenFilePicker' in window);$('#updNow').title=ed?'Ler o Excel deste PC e publicar agora':'Buscar agora os dados mais recentes';$('#pubSair').hidden=!ed;$('#pubEntrar').hidden=ed}
 async function gh(path,opt={},tok=ghTok()){
  const h={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};if(opt.body)h['Content-Type']='application/json';
  const r=await fetch('https://api.github.com/repos/'+GH.repo+path,Object.assign({cache:'no-store'},opt,{headers:h}));
@@ -391,12 +402,49 @@ $('#pubSair').onclick=()=>{try{localStorage.removeItem(GH.chave)}catch(_){}edito
 let modoArq='';
 $('#pub').onclick=()=>{modoArq='pub';$('#arq').value='';$('#arq').click()};
 $('#prev').onclick=()=>{modoArq='prev';$('#arq').value='';$('#arq').click()};
-$('#arq').onchange=async e=>{const f=e.target.files[0];if(!f)return;toast('Lendo '+f.name+'...');
+$('#arq').onchange=async e=>{if(!modoArq)return;const f=e.target.files[0];if(!f)return;toast('Lendo '+f.name+'...');
  try{const novas=lerPlanilha(await f.arrayBuffer());const D=juntar(RAW||{semanas:[]},novas);
   const ls=novas.map(s=>semLabel(s));
   if(modoArq==='pub'){const txt=JSON.stringify(D,null,1);const c=await publicar(txt);TXT=txt;load(D,'publicado');irSem(ls[ls.length-1]);toast('Dados publicados ('+c+'). O site atualiza em 1 a 2 minutos.')}
   else{load(D,'preview');irSem(ls[ls.length-1]);toast('Prévia carregada: '+ls.join(', ')+'. Nada foi publicado.')}}
  catch(err){console.error(err);toast('Não consegui ler a planilha: '+err.message)}};
+
+/* ---------- botão Atualizar agora ----------
+   Modo editor: lê o Excel deste PC e publica o dados.json na hora. No Chrome/Edge o navegador lembra o arquivo
+   escolhido (IndexedDB deste painel); nos outros navegadores pede o arquivo a cada clique.
+   Sem modo editor: busca o dados.json direto do GitHub (sem esperar o cache do site). */
+function idb(modo,fn){return new Promise((ok,er)=>{const q=indexedDB.open(APP.id,1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=()=>er(q.error);
+ q.onsuccess=()=>{try{const t=q.result.transaction('kv',modo),r=fn(t.objectStore('kv'));t.oncomplete=()=>{ok(r&&r.result);q.result.close()};t.onerror=t.onabort=()=>{er(t.error);q.result.close()}}catch(e){q.result.close();er(e)}}})}
+const hGet=()=>idb('readonly',st=>st.get('planilha')).catch(()=>null),hSet=v=>idb('readwrite',st=>st.put(v,'planilha')).catch(()=>{});
+async function escolherExcel(){const [h]=await showOpenFilePicker({types:[{description:'Planilha do Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx','.xlsm']}}]});await hSet(h);return h}
+async function arquivoLembrado(forcar){
+ let h=forcar?null:await hGet();
+ if(h){let st=await h.queryPermission({mode:'read'});if(st!=='granted')st=await h.requestPermission({mode:'read'});if(st!=='granted')h=null}
+ if(!h)h=await escolherExcel();
+ return h.getFile()}
+function pedirArquivo(){return new Promise(ok=>{const i=$('#arq'),f=()=>{i.removeEventListener('change',f);ok(i.files[0]||null)};modoArq='';i.value='';i.addEventListener('change',f);i.click()})}
+async function publicarArquivo(f){
+ const novas=lerPlanilha(await f.arrayBuffer());const D=juntar(RAW||{semanas:[]},novas);const ls=novas.map(x=>semLabel(x));
+ const txt=JSON.stringify(D,null,1);const c=await publicar(txt);TXT=txt;load(D,'publicado');irSem(ls[ls.length-1]);
+ return 'Publicado agora ('+c+'): '+f.name+' · '+ls.join(', ')}
+async function buscarAgora(){
+ let t='';
+ try{const r=await fetch('https://api.github.com/repos/'+GH.repo+'/contents/'+GH.arq+'?ref='+GH.branch,{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json'}});if(r.ok)t=await r.text()}catch(_){}
+ if(!t){const r=await fetch(GH.arq+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('não consegui baixar os dados');t=await r.text()}
+ const mudou=t!==TXT;TXT=t;load(JSON.parse(t),'publicado');
+ return mudou?'Dados atualizados às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Já está com os dados mais recentes.'}
+const updBtn=$('#updNow');
+updBtn.onclick=async e=>{if(updBtn.disabled)return;updBtn.disabled=true;updBtn.classList.add('girando');
+ try{let msg;
+  if(ghTok()){let f;
+   if('showOpenFilePicker' in window)f=await arquivoLembrado(e.shiftKey);else f=await pedirArquivo();
+   if(!f){toast('Nenhum arquivo escolhido.');return}
+   toast('Lendo '+f.name+'...');msg=await publicarArquivo(f)}
+  else msg=await buscarAgora();
+  toast(msg)}
+ catch(err){if(err&&err.name==='AbortError')toast('Nenhum arquivo escolhido.');else{console.error(err);toast('Não consegui atualizar: '+(err.message||err))}}
+ finally{updBtn.disabled=false;updBtn.classList.remove('girando')}};
+$('#trocaArq').onclick=async()=>{try{const h=await escolherExcel();toast('O botão Atualizar agora vai usar: '+h.name)}catch(err){if(err.name!=='AbortError')toast('Não consegui escolher: '+err.message)}};
 
 /* ---------- carga inicial e atualização automática ---------- */
 function irSem(l){const s=DB.semanas.find(x=>x.label===l);if(s){PER.ano=sAno(s)||'*';PER.mes=sMes(s)||'*';PER.sem=l}draw()}

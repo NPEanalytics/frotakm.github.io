@@ -80,16 +80,22 @@ function PedirToken {
 function TemAgendamento { return [bool](Get-ScheduledTask -TaskName $TAREFA -ErrorAction SilentlyContinue) }
 function Agendar {
   try {
-    # roda o envio escondido (sem abrir janela), a cada 15 min, a partir de agora e depois de reiniciar o PC
+    # roda o envio totalmente escondido: o Agendador chama o wscript com um lancador .vbs,
+    # que abre o PowerShell com a janela oculta (nada pisca na tela), a cada 15 min e depois de reiniciar o PC
     $cmd = "`$env:FROTAKM_MODO='/uma'; iex ([IO.File]::ReadAllText('" + $env:FROTAKM_ARQ + "',[Text.Encoding]::UTF8))"
-    $acao = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + $cmd + '"')
+    $ps  = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + $cmd + '"'
+    $vbs = Join-Path $PASTA 'executar-oculto.vbs'
+    $txt = "' Painel npe-frotakm: roda o envio da planilha sem abrir janela (criado pelo atualizar-dash.cmd)`r`n" +
+           'CreateObject("WScript.Shell").Run "' + $ps.Replace('"', '""') + '", 0, False' + "`r`n"
+    [IO.File]::WriteAllText($vbs, $txt, [Text.Encoding]::Unicode)   # UTF-16: aceita acentos no caminho
+    $acao = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('//B //Nologo "' + $vbs + '"')
     $quando = @(
       (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $MINUTOS) -RepetitionDuration (New-TimeSpan -Days 3650)),
       (New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME")
     )
     $cfgT = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
     Register-ScheduledTask -TaskName $TAREFA -Action $acao -Trigger $quando -Settings $cfgT -Description 'Painel npe-frotakm: envia a planilha de KM da frota para o GitHub' -Force | Out-Null
-    Diz "Envio automatico LIGADO: a cada $MINUTOS minutos, sempre que este usuario estiver conectado no PC."
+    Diz "Envio automatico LIGADO: a cada $MINUTOS minutos, escondido (sem abrir janela), sempre que este usuario estiver conectado no PC."
   } catch { Diz ('ERRO nao consegui criar o agendamento no Windows: ' + $_.Exception.Message) }
 }
 

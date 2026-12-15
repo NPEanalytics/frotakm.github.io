@@ -9,7 +9,7 @@ Mesma regra do botão "Atualizar dados" do dashboard:
 import datetime as dt, glob, json, os, re, sys
 import openpyxl
 
-APP_ID, APP_VERSAO = 'npe-frotakm', '1.6.0'
+APP_ID, APP_VERSAO = 'npe-frotakm', '1.7.0'
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARQ = os.path.join(RAIZ, 'dados.json')
 

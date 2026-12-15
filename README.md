@@ -10,6 +10,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 
 | Versão | O que mudou |
 |---|---|
+| 1.7.0 | Botão **Atualizar agora** na barra das abas; envio agendado roda escondido (sem abrir janela) |
 | 1.6.0 | `atualizar-dash.cmd`: escolhe o Excel numa janela e liga o envio a cada 15 min sozinho (configuração única) |
 | 1.5.0 | `atualizar-dash.cmd` sem Git: envia só a planilha pela API do GitHub com um token |
 | 1.4.0 | Atualização automática: `scripts/atualizar-dash.cmd` envia a planilha a cada 15 min e o GitHub Actions gera o `dados.json` |
@@ -24,11 +25,16 @@ Configuração feita uma vez só, em cada PC:
 
 1. Baixe `scripts/atualizar-dash.cmd` e salve numa pasta fixa (ex.: `C:\NPE\`). Não precisa instalar nada.
 2. Dê dois cliques nele. Abre uma janela para **escolher o arquivo Excel**. Depois ele pede o token do GitHub (**Contents: Read and write** neste repositório).
-3. Pronto: ele envia a planilha na hora e cria uma tarefa no Agendador do Windows (`NPE Frota KM - atualizar dashboard`) que envia a cada 15 min, sem abrir janela, só quando a planilha mudou.
+3. Pronto: ele envia a planilha na hora e cria uma tarefa no Agendador do Windows (`NPE Frota KM - atualizar dashboard`) que envia a cada 15 min, só quando a planilha mudou. A tarefa chama `wscript` com o lançador `executar-oculto.vbs`, então nada abre nem pisca na tela.
 4. Dois cliques de novo servem só para **refazer a configuração** (outro arquivo ou outro token).
 
-Arquivos guardados no PC, em `%LOCALAPPDATA%\NPE-FrotaKM\`: `config.json` (caminho da planilha), `token.txt` (criptografado, só o usuário do Windows lê) e `envios.log` (histórico).
+Arquivos guardados no PC, em `%LOCALAPPDATA%\NPE-FrotaKM\`: `config.json` (caminho da planilha), `executar-oculto.vbs` (lançador escondido), `token.txt` (criptografado, só o usuário do Windows lê) e `envios.log` (histórico).
 
 No GitHub, o Actions (`.github/workflows/atualizar-dados.yml`) roda `scripts/atualizar_dados.py`, junta a semana ao histórico e publica o `dados.json`.
 
 Se o `.cmd` mudar de pasta, dê dois cliques nele de novo e refaça a configuração, para a tarefa apontar para o lugar novo.
+
+## Botão "Atualizar agora" (barra das abas)
+
+- **Modo editor:** lê o Excel deste PC e publica o `dados.json` na hora. No Chrome e no Edge o navegador lembra o arquivo depois da primeira escolha. Para trocar, use o menu ▲ → "Trocar o Excel do botão Atualizar agora" (ou clique com Shift). Nos outros navegadores ele pede o arquivo a cada clique.
+- **Sem modo editor:** busca o `dados.json` direto do GitHub, sem esperar o cache do site.
