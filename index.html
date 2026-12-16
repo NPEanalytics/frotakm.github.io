@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.17.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.18.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -96,8 +96,8 @@ main{padding-block:14px 24px;display:grid;grid-template-columns:repeat(12,minmax
 .card h3 small{font-family:var(--font);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;margin-left:6px}
 .c4{grid-column:span 4}.c5{grid-column:span 5}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
 @media(max-width:980px){.c4,.c5,.c7,.c8{grid-column:span 12}}
-.kpis{display:flex;gap:12px 24px;flex-wrap:wrap}
-.kpi{flex:1;min-width:130px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 24px}
+.kpi{min-width:0}
 .kpi b{display:block;font-family:var(--disp);font-size:34px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
 .kpi b.neg{color:var(--red)}
 .kpi b.ok{color:var(--teal)}
@@ -130,7 +130,7 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
 #toast[hidden]{display:none}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 /* ---------- controle de franquia ---------- */
-.fqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.fqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:10px}
 .fqv{border:1px solid var(--line);border-left:5px solid var(--fc);border-radius:6px;padding:8px 12px;cursor:pointer;background:var(--card)}
 .fqv:hover{background:var(--track)}
 .fqv .l1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -180,29 +180,30 @@ main[data-p="horas-extras"] .tw{max-height:560px}
 body.p-he #semBox,body.p-he #filters,body.p-he #chips{display:none!important}
 @media(max-width:980px){.hekpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hefil{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.hekpis,.hefil{grid-template-columns:1fr}}
-@media (min-width:981px) and (min-height:600px){
- main[data-p="horas-extras"]{grid-template-rows:auto auto auto auto minmax(0,1fr)}
+@media (min-width:1200px) and (min-height:800px){
+ main[data-p="horas-extras"]{grid-template-rows:auto auto auto auto minmax(300px,1fr)}
  main[data-p="horas-extras"] .card{overflow:visible}
  main[data-p="horas-extras"] .card.hetop{flex-direction:row;align-items:center;padding:12px 16px}
  main[data-p="horas-extras"] .helist{padding:12px 16px}
  main[data-p="horas-extras"] .helist{overflow:hidden}
  main[data-p="horas-extras"] .hekpis b{font-size:26px}
 }
-/* Modo "tela cheia": em telas largas a página cabe na janela, sem rolar */
-@media (min-width:981px) and (min-height:600px){
+/* Modo "tela cheia": só em telas grandes (≥1200×800) a página cabe na janela; os gráficos têm altura mínima e,
+   se não couber, a página rola em vez de cortar. Em telas menores: página normal com rolagem. */
+@media (min-width:1200px) and (min-height:800px){
  html,body{height:100%}
- body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+ body{display:flex;flex-direction:column;min-height:100dvh;height:100dvh;overflow-x:hidden;overflow-y:auto}
  header,.tabbar,footer,.chips{flex:0 0 auto}
  .top{padding-block:8px}
  .brand img{height:34px}
- main{flex:1 1 auto;min-height:0;padding-block:10px 6px;gap:10px}
+ main{flex:1 0 auto;padding-block:10px 6px;gap:10px}
  footer{padding-bottom:6px}
- main[data-p="visao-geral"]{grid-template-rows:auto minmax(0,1fr) minmax(0,1.25fr)}
- main[data-p="visao-geral"].fq{grid-template-rows:auto auto minmax(0,1fr) minmax(0,1.25fr)}
+ main[data-p="visao-geral"]{grid-template-rows:auto minmax(250px,1fr) minmax(270px,1.25fr)}
+ main[data-p="visao-geral"].fq{grid-template-rows:auto auto minmax(250px,1fr) minmax(270px,1.25fr)}
  .fqs{max-height:150px;overflow:auto}
  .card{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:10px 14px}
  .card h3{flex:0 0 auto;margin-bottom:6px;font-size:14px}
- .card>.chart{height:auto!important;flex:1 1 0;min-height:0}
+ .card>.chart{height:auto!important;flex:1 1 0;min-height:190px}
  .card>.tw{flex:1 1 0;min-height:0;max-height:none}
  .tw td{padding:4px 10px;font-size:12px}
  .tw th{padding:5px 10px;font-size:12px}
@@ -445,15 +446,15 @@ function pgGeral(){
   ${kpi(comFq.length?fmt(acima.length):'–','Passaram da franquia no mês',acima.length?'neg':(comFq.length?'ok':''),comFq.length?`<span style="color:${C.amber};font-weight:600">${comFq.filter(r=>r.uso>=FQ_ALERTA&&r.uso<=1).length} quase passando</span> · ${comFq.length} com franquia`:'nenhuma franquia cadastrada')}
  </div>`);
  // barras por veículo
- const hb=Math.max(240,P.length*20);
+ const hz=narrow(),hb=hz?Math.max(240,P.length*26+40):Math.max(240,P.length*20); // celular: barras deitadas, uma linha por placa
  const bar=card('c8','KM rodados por veículo <small>clique para filtrar a placa</small>',ch(hb,{
-  grid:{left:8,right:24,top:24,bottom:8,containLabel:true},
+  grid:{left:8,right:hz?44:24,top:hz?8:24,bottom:8,containLabel:true},
   tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:ps=>{const p=porP[ps[0].name];const u=ultMes.get(p.placa);return `<b>${esc(p.placa)}</b><br>${esc(p.resp)}<br>${fmt(p.km)} km${u?`<br>Franquia ${fmt(u.fq)} km/mês · <span style="color:${usoCor(u.uso)}">${pct(u.uso)} usado em ${MESES[+u.mes.slice(5,7)-1]}</span>`:''}${p.pend?`<br><span style="color:${C.red}">${p.pend} pendência(s)</span>`:''}`}},
-  xAxis:ax({type:'category',data:P.map(p=>p.placa),axisLabel:{color:C.muted,rotate:narrow()?90:40,fontSize:11},splitLine:{show:false}}),
-  yAxis:ax({type:'value',axisLabel:{color:C.muted,formatter:v=>nf.format(v)}}),
-  series:[{type:'bar',barMaxWidth:34,data:P.map(p=>({value:p.km,itemStyle:{color:p.pend?C.red:(F.placa.has(p.placa)?C.amber:C.teal),borderRadius:[3,3,0,0]}})),
-   label:{show:!narrow(),position:'top',color:C.ink,fontSize:11,formatter:p=>p.value?nf.format(p.value):''},
-   markLine:isNaN(media)||MULTI?undefined:{symbol:'none',silent:true,lineStyle:{color:C.amber,type:'dashed',width:2},label:{color:C.amber,formatter:'Média '+fmt(media)+' km',position:'insideEndTop'},data:[{yAxis:media}]}}],
+  [hz?'yAxis':'xAxis']:ax({type:'category',inverse:hz,data:P.map(p=>p.placa),axisLabel:{color:C.muted,rotate:hz?0:40,fontSize:11,interval:0},splitLine:{show:false}}),
+  [hz?'xAxis':'yAxis']:ax({type:'value',axisLabel:{color:C.muted,formatter:v=>nf.format(v),hideOverlap:true}}),
+  series:[{type:'bar',barMaxWidth:34,data:P.map(p=>({value:p.km,itemStyle:{color:p.pend?C.red:(F.placa.has(p.placa)?C.amber:C.teal),borderRadius:hz?[0,3,3,0]:[3,3,0,0]}})),
+   label:{show:true,position:hz?'right':'top',color:C.ink,fontSize:11,formatter:p=>p.value?nf.format(p.value):''},
+   markLine:isNaN(media)||MULTI?undefined:{symbol:'none',silent:true,lineStyle:{color:C.amber,type:'dashed',width:2},label:{color:C.amber,formatter:'Média '+fmt(media)+' km',position:hz?'end':'insideEndTop',rotate:0},data:[hz?{xAxis:media}:{yAxis:media}]}}],
   click:p=>togg('placa',p.name)}));
  // faixas
  const FXC=(escuro()?['#4a5fb0','#8fa3e8','#d6ddf7',C.amber]:['#b3c1f2','#6f84cf','#324587',C.amber]);
