@@ -19,6 +19,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 | 1.19.0 | Horas Extras: alerta (amarelo) a partir de 55h e máximo de 60h (vermelho, acima do limite), com barra de uso do limite no ranking |
 | 1.20.0 | Horas Extras lê o **relatório de marcações (PONR060)**, enviado manualmente pelo site ("Abrir planilha" ou "Selecionar pasta", no modo editor); o GitHub junta cada relatório novo ao histórico em `horas-extras.json` |
 | 1.21.0 | Privacidade nas Horas Extras: o site lê o relatório no PC e publica **só** o `horas-extras.json`, com **nomes abreviados** (primeiro nome + iniciais); a planilha original não vai mais para o GitHub |
+| 1.22.0 | **Só atualiza o site quando as informações mudam**: o `.cmd` compara os valores das células (ignora salvar de novo, formatação e `=HOJE()`), e os botões "Atualizar agora" e de horas extras não publicam se os dados forem iguais. Botões, textos e imagens não são mais selecionáveis/arrastáveis (só o texto digitado nos campos) |
 | 1.12.0 | Novo ícone (velocímetro no azul NPE #324587) na aba, no celular e no cabeçalho; ícones antigos substituídos |
 | 1.11.0 | Painel nunca volta para dados mais antigos (cache do site); recarrega sozinho quando sai versão nova, mantendo os filtros; botão azul envia a planilha (mesmo caminho do PC) |
 | 1.9.1 | Sai a opção "Trocar o Excel do botão Atualizar agora"; o "Atualizar dados" passa a definir o arquivo do botão azul |

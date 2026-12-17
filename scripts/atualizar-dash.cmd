@@ -112,19 +112,39 @@ function ObterBytes($c) {          # le a planilha salva no PC (mesmo aberta no 
   if (-not (EhExcel $b)) { throw ('o arquivo nao e uma planilha do Excel salva no PC (parece um atalho): ' + $c.planilha + ' -- de dois cliques no atualizar-dash.cmd e escolha a planilha do PC') }
   return ,$b
 }
-function Impressao($bytes) {       # conteudo das abas, sem os dados de "salvo em" (que mudam a cada copia)
+function ImpressaoDados($bytes) {   # so os VALORES das celulas: ignora formatacao, largura de coluna, "salvo em" e formulas HOJE()/AGORA()
   Add-Type -AssemblyName System.IO.Compression
   $zip = New-Object IO.Compression.ZipArchive((New-Object IO.MemoryStream(,$bytes)), [IO.Compression.ZipArchiveMode]::Read)
-  $sha = [Security.Cryptography.SHA1]::Create()
   try {
-    foreach ($e in ($zip.Entries | Where-Object { $_.FullName -notlike 'docProps/*' } | Sort-Object FullName)) {
-      $ms = New-Object IO.MemoryStream; $st = $e.Open(); $st.CopyTo($ms); $st.Close()
-      $n = [Text.Encoding]::UTF8.GetBytes($e.FullName); $sha.TransformBlock($n, 0, $n.Length, $null, 0) | Out-Null
-      $d = $ms.ToArray(); $sha.TransformBlock($d, 0, $d.Length, $null, 0) | Out-Null
+    $ler = { param($n) $e = $zip.GetEntry($n); if (-not $e) { return '' }
+      $sr = New-Object IO.StreamReader($e.Open(), [Text.Encoding]::UTF8); try { return $sr.ReadToEnd() } finally { $sr.Close() } }
+    $ss = New-Object Collections.Generic.List[string]
+    foreach ($m in [regex]::Matches((& $ler 'xl/sharedStrings.xml'), '<si>(.*?)</si>', 'Singleline')) {
+      $ss.Add((-join ([regex]::Matches($m.Groups[1].Value, '<t[^>]*>(.*?)</t>', 'Singleline') | ForEach-Object { $_.Groups[1].Value }))) }
+    $sb = New-Object Text.StringBuilder
+    foreach ($e in ($zip.Entries | Where-Object { $_.FullName -like 'xl/worksheets/sheet*.xml' } | Sort-Object FullName)) {
+      $x = & $ler $e.FullName
+      $vol = @{}   # formulas compartilhadas cuja formula-mae usa HOJE()/AGORA()
+      foreach ($m in [regex]::Matches($x, '<f t="shared"[^>]*si="(\d+)"[^>]*>[^<]*\b(TODAY|NOW)\(')) { $vol[$m.Groups[1].Value] = 1 }
+      foreach ($c in [regex]::Matches($x, '<c r="([A-Z]+\d+)"([^>]*?)(?:/>|>(.*?)</c>)', 'Singleline')) {
+        $corpo = $c.Groups[3].Value; if (-not $corpo) { continue }
+        if ($corpo -match '<f[^>]*>[^<]*\b(TODAY|NOW)\(') { continue }
+        if ($corpo -match '<f t="shared"[^>]*si="(\d+)"' -and $vol.ContainsKey($Matches[1])) { continue }
+        $v = ''; if ($corpo -match '<v>(.*?)</v>') { $v = $Matches[1] } elseif ($corpo -match '<t[^>]*>(.*?)</t>') { $v = $Matches[1] }
+        if ($c.Groups[2].Value -match 't="s"' -and $v -match '^\d+$' -and [int]$v -lt $ss.Count) { $v = $ss[[int]$v] }
+        if ($v -eq '') { continue }
+        [void]$sb.Append($e.FullName).Append('|').Append($c.Groups[1].Value).Append('|').Append($v).Append("`n")
+      }
     }
-    $sha.TransformFinalBlock([byte[]]@(), 0, 0) | Out-Null
-    return -join ($sha.Hash | ForEach-Object { $_.ToString('x2') })
+    $sha = [Security.Cryptography.SHA1]::Create()
+    return -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($sb.ToString())) | ForEach-Object { $_.ToString('x2') })
   } finally { $zip.Dispose() }
+}
+function BaixarRemoto($url, $token) {   # a planilha que esta no GitHub, para comparar os dados
+  $wc = New-Object Net.WebClient
+  $wc.Headers.Add('Authorization', "Bearer $token"); $wc.Headers.Add('Accept', 'application/vnd.github.raw+json')
+  $wc.Headers.Add('X-GitHub-Api-Version', '2022-11-28'); $wc.Headers.Add('User-Agent', 'npe-frotakm')
+  try { return ,$wc.DownloadData($url + '?ref=' + $BRANCH) } finally { $wc.Dispose() }
 }
 function EhExcel($bytes) { return ($bytes.Length -gt 100 -and $bytes[0] -eq 0x50 -and $bytes[1] -eq 0x4B) }   # .xlsx e um zip: comeca com PK
 function ShaGit($bytes) {      # identificador do arquivo no padrao do Git: compara sem baixar
@@ -144,14 +164,18 @@ function Enviar($c, $token) {
     if ($code -eq 401 -or $code -eq 403) { Diz 'ERRO token recusado pelo GitHub. De dois cliques no atualizar-dash.cmd e refaca a configuracao trocando o token.'; return }
     if ($code -ne 404) { Diz ('ERRO sem conexao com o GitHub: ' + $_.Exception.Message); return } }
   if ($atual -and $atual -eq (ShaGit $bytes)) { Diz 'Sem mudancas na planilha.'; return }
-  $imp = $null; try { $imp = Impressao $bytes } catch {}
+  # o arquivo mudou, mas os dados podem ser os mesmos (so salvou, formatacao, data de HOJE()): nesse caso nao envia
+  $imp = $null; try { $imp = ImpressaoDados $bytes } catch {}
   $ult = $null; if (Test-Path $ULTIMO) { try { $ult = Get-Content $ULTIMO -Raw | ConvertFrom-Json } catch {} }
-  if ($imp -and $ult -and $ult.impressao -eq $imp -and $ult.sha -eq $atual) { Diz 'Sem mudancas na planilha.'; return }   # so a data de "salvo em" mudou
+  if ($imp -and $ult -and $ult.dados -eq $imp -and $ult.sha -eq $atual) { Diz 'Sem alteracao nas informacoes: nada enviado.'; return }
+  if ($imp -and $atual) {
+    try { $rem = ImpressaoDados (BaixarRemoto $url $token)
+      if ($rem -eq $imp) { (@{ dados = $imp; sha = $atual } | ConvertTo-Json) | Set-Content $ULTIMO -Encoding UTF8; Diz 'Sem alteracao nas informacoes: nada enviado.'; return } } catch {} }
   $corpo = @{ message = "[Frota KM] Planilha enviada pelo PC $env:COMPUTERNAME"; branch = $BRANCH; content = [Convert]::ToBase64String($bytes) }
   if ($atual) { $corpo.sha = $atual }
   try {
     $r = Invoke-RestMethod -Uri $url -Headers $h -Method Put -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes(($corpo | ConvertTo-Json -Compress)))
-    (@{ impressao = $imp; sha = $r.content.sha } | ConvertTo-Json) | Set-Content $ULTIMO -Encoding UTF8
+    (@{ dados = $imp; sha = $r.content.sha } | ConvertTo-Json) | Set-Content $ULTIMO -Encoding UTF8
     Diz ('Planilha enviada (' + $r.commit.sha.Substring(0,7) + '). O dashboard atualiza em cerca de 2 minutos.')
   } catch { Diz ('ERRO ao enviar: ' + $_.Exception.Message) }
 }

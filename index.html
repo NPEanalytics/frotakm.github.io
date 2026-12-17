@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.21.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.22.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -129,6 +129,10 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;z-index:50;max-width:90%}
 #toast[hidden]{display:none}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+/* nada de selecionar texto de botões/rótulos nem arrastar imagens: só o texto digitado (campos) é selecionável */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
+img,svg{-webkit-user-drag:none;user-drag:none}
 /* ---------- controle de franquia ---------- */
 .fqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:10px}
 .fqv{border:1px solid var(--line);border-left:5px solid var(--fc);border-radius:6px;padding:8px 12px;cursor:pointer;background:var(--card)}
@@ -223,7 +227,7 @@ body.p-he #semBox,body.p-he #filters,body.p-he #chips{display:none!important}
 </head>
 <body>
 <header><div class="wrap top">
- <div class="brand"><img src="imagens/npelogob.png" alt="NPE"><img src="imagens/valelogob.png" alt="Vale"><span class="nome"><img class="ico" src="icons/velocimetro-branco.svg" alt="" aria-hidden="true">Frota · KM semanal</span></div>
+ <div class="brand"><img src="imagens/npelogob.png" alt="NPE" draggable="false"><img src="imagens/valelogob.png" alt="Vale" draggable="false"><span class="nome"><img class="ico" draggable="false" src="icons/velocimetro-branco.svg" alt="" aria-hidden="true">Frota · KM semanal</span></div>
  <div class="fgroup"><div class="anosel" id="semBox"></div><div class="filters" id="filters"></div></div>
  <button class="btn theme-toggle" id="bgToggle" type="button" aria-label="Alternar tema" title="Alternar tema">☀</button>
 </div></header>
@@ -429,17 +433,19 @@ function juntarHE(base,n){const cc=new Set(n.ccs);
 async function maisNovaDaPasta(dir){const fs=[];for await(const e of dir.values())if(e.kind==='file'&&/\.xlsx$/i.test(e.name)&&!e.name.startsWith('~$'))fs.push(await e.getFile());
  fs.sort((a,b)=>b.lastModified-a.lastModified);for(const f of fs){try{const buf=await f.arrayBuffer();return {f,buf,n:lerHE(buf)}}catch(_){}}
  throw new Error('nenhuma planilha de marcações (PONR060) nesta pasta')}
+const assinaturaHE=D=>JSON.stringify([(D.lancamentos||[]).map(l=>[l.data,l.mat,l.nome,l.cc,l.ccd||'',l.ev||'',(+l.h70||0).toFixed(3),(+l.h100||0).toFixed(3),!!l.na].join('|')).sort(),(D.periodos||[]).map(p=>p.ini+'|'+p.fim+'|'+(p.ccs||[]).join(',')).sort()]); // compara só o conteúdo, sem ordem
 async function publicarHE(n,nome){ // publica só o horas-extras.json (nomes abreviados), juntando ao que está no GitHub agora
  let sha,base=null;
  try{const r=await gh('/contents/'+HE_ARQ+'?ref='+GH.branch);sha=r.sha;
   const t=r.content?new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g,'')),c=>c.charCodeAt(0))):await (await fetch(r.download_url,{cache:'no-store'})).text();
   base=JSON.parse(t);(base.lancamentos||[]).forEach(l=>l.nome=abreviar(l.nome))}catch(e){if(e.status!==404)throw e}
  const D=juntarHE(base,n),txt=JSON.stringify(D);
+ if(base&&assinaturaHE(base)===assinaturaHE(D))return {c:'',D:base}; // nada mudou: não publica
  const corpo={message:'['+APP.nome+' v'+APP.versao+'] Horas extras enviadas pelo navegador ('+dBRc(n.ini)+' a '+dBRc(n.fim)+')',content:b64bin(new TextEncoder().encode(txt).buffer),branch:GH.branch};if(sha)corpo.sha=sha;
  const c=(await gh('/contents/'+HE_ARQ,{method:'PUT',body:JSON.stringify(corpo)})).commit.sha.slice(0,7);HE_TXT=txt;return {c,D}}
 async function usarHE(f,buf,n,publicar){
  const per=dBRc(n.ini)+' a '+dBRc(n.fim),q=n.lancamentos.filter(l=>!l.na).length;
- if(publicar){const {c,D}=await publicarHE(n,f.name);HE=D;HE_SRC='publicado';draw();return 'Horas extras publicadas ('+c+'): '+per+' · '+q+' lançamentos, com nomes abreviados. A planilha original não sai do seu PC. Fica online para todos em cerca de 1 minuto.'}
+ if(publicar){const {c,D}=await publicarHE(n,f.name);HE=D;HE_SRC='publicado';draw();if(!c)return 'Sem alteração nas horas extras ('+per+'): nada foi publicado.';return 'Horas extras publicadas ('+c+'): '+per+' · '+q+' lançamentos, com nomes abreviados. A planilha original não sai do seu PC. Fica online para todos em cerca de 1 minuto.'}
  HE=juntarHE(null,n);HE_SRC='preview';draw();return 'Prévia (não publicada): '+f.name+' · '+per+' · '+q+' lançamentos.'}
 function heFiltrados(){const q=HF.q.trim().toLowerCase();
  return heL().filter(l=>(!q||String(l.nome||'').toLowerCase().includes(q)||String(l.mat||'').toLowerCase().includes(q))&&(HF.cc==='*'||l.cc===HF.cc)&&(!HF.ini||l.data>=HF.ini)&&(!HF.fim||l.data<=HF.fim))}
@@ -690,8 +696,10 @@ async function arquivoLembrado(forcar){
  if(!h)h=await escolherExcel();
  return h.getFile()}
 function pedirArquivo(){return new Promise(ok=>{const i=$('#arq'),f=()=>{i.removeEventListener('change',f);ok(i.files[0]||null)};modoArq='';i.value='';i.addEventListener('change',f);i.click()})}
+const assinaturaKM=D=>JSON.stringify([(D.semanas||[]).map(s=>[s.ini,s.fim,(s.registros||[]).map(r=>[r.placa,r.resp,r.ki,r.kf,r.obs,r.conf,r.fq??null])]),(D.cadastro||[]).map(c=>[c.placa,c.resp,c.fq??null])]);
 async function publicarArquivo(f){
  const buf=await f.arrayBuffer();const novas=lerPlanilha(buf);const D=juntar(RAW||{semanas:[]},novas);const ls=novas.map(x=>semLabel(x));
+ if(RAW&&SRC==='publicado'&&assinaturaKM(D)===assinaturaKM(RAW))return 'Sem alteração nas informações de '+f.name+': nada foi publicado.'; // não atualiza o site à toa
  const c=await publicarPlanilha(buf,f.name);load(D,'publicado');irSem(ls[ls.length-1]); // mostra já aqui; o dados.json oficial chega em ~1 min
  return 'Planilha enviada ('+c+'): '+f.name+' · '+ls.join(', ')+'. Fica online para todos em cerca de 1 minuto.'}
 const updBtn=$('#updNow');
@@ -746,6 +754,8 @@ async function versaoNova(){if(document.hidden||!navigator.onLine||ddOpen||!menu
  try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/versao:'([^']+)'/);
   if(m&&m[1]!==APP.versao){try{sessionStorage.setItem(APP.id+'-estado',JSON.stringify({PER,F:{placa:[...F.placa],resp:[...F.resp]}}))}catch(_){}location.reload()}}catch(_){}}
 setInterval(versaoNova,2*60*1000);
+/* bloqueia arrastar imagens, gráficos e links (só texto digitado pode ser arrastado/selecionado) */
+document.addEventListener('dragstart',e=>{const t=e.target;if(!(t&&t.closest&&t.closest('input,textarea')))e.preventDefault()});
 /* PWA: instala o service worker (site instalável e abrindo sem internet) */
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoAtualizar()});
