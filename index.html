@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.22.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.23.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -287,7 +287,7 @@ function status(r){if(r.ki==null||r.kf==null)return 'Sem leitura';if(r.kf<r.ki)r
 function prep(D){
  const cad=Array.isArray(D.cadastro)?D.cadastro.filter(c=>c&&c.placa):[],fqCad=new Map(cad.map(c=>[c.placa,c.fq]));
  const sem=(D.semanas||[]).filter(s=>s&&Array.isArray(s.registros)).map(s=>{const tem=new Set(s.registros.map(r=>r.placa));
-  return Object.assign({},s,{registros:s.registros.map(r=>Object.assign({},r)).concat(cad.filter(c=>!tem.has(c.placa)).map(c=>({placa:c.placa,resp:c.resp||'',ki:null,kf:null,obs:'Sem lançamento nesta semana',conf:'',fq:c.fq,falta:true})))})})
+  return Object.assign({},s,{registros:juntarPlaca(s.registros).concat(cad.filter(c=>!tem.has(c.placa)).map(c=>({placa:c.placa,resp:c.resp||'',ki:null,kf:null,obs:'Sem lançamento nesta semana',conf:'',fq:c.fq,falta:true})))})})
   .sort((a,b)=>(a.ini||'').localeCompare(b.ini||''));
  const kmMes=new Map();
  sem.forEach(s=>{s.label=semLabel(s);s.registros.forEach(r=>{r.st=status(r);r.km=r.st==='OK'?r.kf-r.ki:null;r.sem=s.label;r.ini=s.ini;r.mes=(s.ini||'').slice(0,7);
@@ -301,6 +301,13 @@ const usoCor=u=>u==null?'':u>1?C.red:u>=FQ_ALERTA?C.amber:C.green;
 function dataCab(v){const m=String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0')}
 function dataCel(v){if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);if(d)return d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0')}return dataCab(v)}
 function addDias(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+const matN=v=>{let t=String(v??'').trim();if(/^\d+\.0$/.test(t))t=t.slice(0,-2);return t.replace(/^0+(?=.)/,'')}; // '007581' = 7581
+const unicos=(vals,sep)=>{const o=[];vals.forEach(v=>String(v??'').split(sep.trim()).forEach(p=>{p=p.trim();if(p&&!o.some(x=>x.toUpperCase()===p.toUpperCase()))o.push(p)}));return o.join(sep)};
+/* motoristas que dividem a mesma placa ficam juntos: uma linha por veículo (nomes juntos; KM inicial = o menor, KM final = o maior) */
+function juntarPlaca(regs){const m=new Map();regs.forEach(r=>{const o=m.get(r.placa);if(!o){m.set(r.placa,Object.assign({},r));return}
+ const ki=[o.ki,r.ki].filter(x=>x!=null),kf=[o.kf,r.kf].filter(x=>x!=null);o.ki=ki.length?Math.min(...ki):null;o.kf=kf.length?Math.max(...kf):null;
+ o.resp=unicos([o.resp,r.resp],' / ');o.obs=unicos([o.obs,r.obs],' | ');o.conf=unicos([o.conf,r.conf],' / ');o.fq=o.fq||r.fq||null;if(o.falta&&!r.falta)delete o.falta});
+ return [...m.values()]}
 function lerPlanilha(buf){
  const u8=new Uint8Array(buf.slice(0,2));if(u8[0]!==0x50||u8[1]!==0x4B)throw new Error('esse arquivo não é uma planilha do Excel salva no PC (parece um atalho do OneDrive/SharePoint). Escolha o arquivo sincronizado na pasta do OneDrive.');
  const wb=XLSX.read(buf,{type:'array',cellDates:true});
@@ -310,9 +317,11 @@ function lerPlanilha(buf){
  // aba DADOS: cadastro da frota (motorista, placa, KM franquia)
  const nD=wb.SheetNames.find(n=>n.trim().toLowerCase()==='dados');const cadastro=[];
  if(nD){const rows=XLSX.utils.sheet_to_json(wb.Sheets[nD],{header:1,raw:true,defval:null});const {hi,col}=cab(rows);
-  if(hi>=0){const cP=col('placa'),cM=col(/motorista|respons/),cQ=col('franquia');
-   rows.slice(hi+1).forEach(r=>{const p=chave(r[cP]);if(!p)return;const q=cQ>=0?num(r[cQ]):null;cadastro.push({placa:p,resp:cM>=0?txt(r[cM]):'',fq:q>0?q:null})})}}
- const porResp=new Map(cadastro.filter(c=>c.resp).map(c=>[chave(c.resp),c])),porPlaca=new Map(cadastro.map(c=>[c.placa,c]));
+  if(hi>=0){const cP=col('placa'),cM=col(/motorista|respons/),cQ=col('franquia'),cMat=col('matr');
+   rows.slice(hi+1).forEach(r=>{const p=chave(r[cP]);if(!p)return;const q=cQ>=0?num(r[cQ]):null,mt=cMat>=0?matN(r[cMat]):'';cadastro.push({placa:p,resp:cM>=0?txt(r[cM]):'',fq:q>0?q:null,mats:mt?[mt]:[]})})}}
+ const porResp=new Map(cadastro.filter(c=>c.resp).map(c=>[chave(c.resp),c])); // nome de cada motorista -> placa
+ const cadP=new Map();cadastro.forEach(c=>{const o=cadP.get(c.placa);if(!o)cadP.set(c.placa,Object.assign({},c,{mats:[...c.mats]}));else{o.resp=unicos([o.resp,c.resp],' / ');o.fq=o.fq||c.fq;c.mats.forEach(m=>{if(!o.mats.includes(m))o.mats.push(m)})}});
+ const porPlaca=cadP,cadFinal=[...cadP.values()].map(c=>{const o=Object.assign({},c);if(!o.mats.length)delete o.mats;return o});
  const nome=wb.SheetNames.find(n=>/acompanhamento/i.test(n))||wb.SheetNames[0];
  const rows=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:null});
  const {hi,H,col}=cab(rows);
@@ -333,7 +342,7 @@ function lerPlanilha(buf){
    else{ini=iniCab;fim=fimCab;if(!ini&&sFim){ini=sFim;fim=addDias(ini,6)}}}
   let fq=cQ>=0?num(r[cQ]):null;if(!(fq>0))fq=(porPlaca.get(p)||{}).fq||null;
   const k=ini||'';(grupos[k]=grupos[k]||{ini:ini,fim:fim,registros:[]}).registros.push({placa:p,resp:resp||(porPlaca.get(p)||{}).resp||'',ki,kf,obs:cO>=0?txt(r[cO]):'',conf:cC>=0?txt(r[cC]):'',fq})});
- const sem=Object.values(grupos);if(!sem.length)throw new Error('nenhuma placa preenchida na planilha');sem.cadastro=cadastro;return sem}
+ const sem=Object.values(grupos);if(!sem.length)throw new Error('nenhuma placa preenchida na planilha');sem.forEach(g=>g.registros=juntarPlaca(g.registros));sem.cadastro=cadFinal;return sem}
 /* junta as semanas novas com o histórico: a mesma semana (mesma data de início) é substituída; o cadastro (aba DADOS) é o da planilha nova */
 function juntar(base,novas){const m=new Map((base.semanas||[]).map(s=>[s.ini||'',{ini:s.ini,fim:s.fim,registros:s.registros.map(({placa,resp,ki,kf,obs,conf,fq})=>({placa,resp,ki,kf,obs,conf,fq:fq??null}))}]));
  novas.forEach(s=>m.set(s.ini||'',s));
@@ -447,18 +456,21 @@ async function usarHE(f,buf,n,publicar){
  const per=dBRc(n.ini)+' a '+dBRc(n.fim),q=n.lancamentos.filter(l=>!l.na).length;
  if(publicar){const {c,D}=await publicarHE(n,f.name);HE=D;HE_SRC='publicado';draw();if(!c)return 'Sem alteração nas horas extras ('+per+'): nada foi publicado.';return 'Horas extras publicadas ('+c+'): '+per+' · '+q+' lançamentos, com nomes abreviados. A planilha original não sai do seu PC. Fica online para todos em cerca de 1 minuto.'}
  HE=juntarHE(null,n);HE_SRC='preview';draw();return 'Prévia (não publicada): '+f.name+' · '+per+' · '+q+' lançamentos.'}
-function heFiltrados(){const q=HF.q.trim().toLowerCase();
- return heL().filter(l=>(!q||String(l.nome||'').toLowerCase().includes(q)||String(l.mat||'').toLowerCase().includes(q))&&(HF.cc==='*'||l.cc===HF.cc)&&(!HF.ini||l.data>=HF.ini)&&(!HF.fim||l.data<=HF.fim))}
-function heRanking(L){const m=new Map();L.filter(l=>!l.na).forEach(l=>{const k=String(l.mat||l.nome);let o=m.get(k);if(!o)m.set(k,o={mat:l.mat||'',nome:l.nome||'',cc:l.cc||'',h70:0,h100:0,dias:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;if((+l.h70||0)+(+l.h100||0)>0)o.dias.add(l.data)});
+/* só motoristas: matrículas da coluna MATRÍCULA da aba DADOS (planilha de KM). Sem matrículas cadastradas, mostra todos. */
+const heMot=()=>{const m=new Map();((DB&&DB.cadastro)||[]).forEach(c=>(c.mats||[]).forEach(x=>m.set(matN(x),c.placa)));return m};
+function heFiltrados(){const q=HF.q.trim().toLowerCase(),M=heMot();
+ return heL().filter(l=>(!M.size||M.has(matN(l.mat)))&&(!q||String(l.nome||'').toLowerCase().includes(q)||String(l.mat||'').toLowerCase().includes(q))&&(HF.cc==='*'||l.cc===HF.cc)&&(!HF.ini||l.data>=HF.ini)&&(!HF.fim||l.data<=HF.fim))}
+function heRanking(L){const m=new Map(),M=heMot();L.filter(l=>!l.na).forEach(l=>{const k=String(l.mat||l.nome);let o=m.get(k);if(!o)m.set(k,o={mat:l.mat||'',nome:l.nome||'',placa:M.get(matN(l.mat))||'',cc:l.cc||'',h70:0,h100:0,dias:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;if((+l.h70||0)+(+l.h100||0)>0)o.dias.add(l.data)});
  return [...m.values()].map(o=>Object.assign(o,{tot:o.h70+o.h100,nd:o.dias.size,al:o.h70+o.h100>=HE_LIM,mx:o.h70+o.h100>HE_MAX})).filter(o=>o.tot>0).sort((a,b)=>b.tot-a.tot||String(a.nome).localeCompare(b.nome))}
 function pgHE(){
- const L=heL(),ccd=new Map(L.map(l=>[l.cc,l.ccd])),ccs=uniq(L.map(l=>l.cc).filter(Boolean)).sort(),ds=L.map(l=>l.data).filter(Boolean).sort();
+ const MM=heMot(),L=heL().filter(l=>!MM.size||MM.has(matN(l.mat))),ccd=new Map(L.map(l=>[l.cc,l.ccd])),ccs=uniq(L.map(l=>l.cc).filter(Boolean)).sort(),ds=L.map(l=>l.data).filter(Boolean).sort();
  const per=ds.length?dBRc(ds[0])+' a '+dBRc(ds[ds.length-1]):'período ainda não carregado',na=L.filter(l=>l.na).length;
  const info=HE?`<b>${HE_SRC==='preview'?'Prévia local (não publicada)':esc(HE.fonte||'Horas extras')}</b> · ${per} · ${fmt(L.length-na)} lançamentos${na?' · '+fmt(na)+' NA excluído'+(na>1?'s':''):''}`
   :'<b>Aguardando a planilha de horas extras</b> · no modo editor use "Abrir planilha" (relatório de marcações PONR060)';
+ const nM=heMot().size,filtro=HE?(nM?` · <b>só motoristas da frota</b> (${nM} matrícula${nM>1?'s':''} na aba DADOS)`:' · todos os colaboradores (para mostrar só os motoristas, preencha a coluna MATRÍCULA na aba DADOS)'):'';
  const ed=!!ghTok(),dica=ed?'publica para todos':'só mostra aqui (prévia); para publicar entre no modo editor';
  const o=(v,t,c)=>`<option value="${esc(v)}"${v===c?' selected':''}>${esc(t)}</option>`;
- return `<section class="card c12 hetop"><div class="info">${info}</div>
+ return `<section class="card c12 hetop"><div class="info">${info}${filtro}</div>
   ${HE_SRC==='preview'?'<button class="hbtn" id="heVolta" type="button">Voltar aos dados publicados</button>':''}
   ${'showDirectoryPicker' in window?`<button class="hbtn" id="heDir" type="button" title="Pega a planilha de marcações mais recente da pasta: ${dica}">Selecionar pasta</button>`:''}
   <button class="hbtn dark" id="heAbrir" type="button" title="Relatório de marcações (PONR060): ${dica}">Abrir planilha</button></section>
@@ -478,8 +490,8 @@ function heVista(){const L=heFiltrados(),R=heRanking(L),al=R.filter(r=>r.al),mx=
  if(HF.vis==='ranking'){const V=HF.alertas?al:R;
   head=`<div class="hehead"><div class="tt"><h3>Ranking de horas extras</h3><p>No período filtrado: <span class="heleg"><span><i style="background:${C.amber}"></i>alerta: ${HE_LIM}h ou mais</span><span><i style="background:${C.red}"></i>acima do máximo de ${HE_MAX}h</span></span></p></div>
    <label class="chk"><input type="checkbox" id="heAl"${HF.alertas?' checked':''}> Somente alertas</label><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
-  cols=['Posição','Matrícula','Nome','CC','HE 70%','HE 100%','Total HE','Dias com HE','Alerta'];
-  rows=V.map((r,i)=>({al:r.al&&!r.mx,mx:r.mx,lim:r.tot/HE_MAX,c:[i+1,r.mat,r.nome,r.cc,hm(r.h70),hm(r.h100),hm(r.tot),r.nd,r.mx?'Passou '+hm(r.tot-HE_MAX)+' do máximo':r.al?'Alerta · faltam '+hm(HE_MAX-r.tot):'—']}));cab='ranking'}
+  const comP=heMot().size>0;cols=['Posição','Matrícula','Nome',...(comP?['Placa']:[]),'CC','HE 70%','HE 100%','Total HE','Dias com HE','Alerta'];
+  rows=V.map((r,i)=>({al:r.al&&!r.mx,mx:r.mx,lim:r.tot/HE_MAX,c:[i+1,r.mat,r.nome,...(comP?[r.placa]:[]),r.cc,hm(r.h70),hm(r.h100),hm(r.tot),r.nd,r.mx?'Passou '+hm(r.tot-HE_MAX)+' do máximo':r.al?'Alerta · faltam '+hm(HE_MAX-r.tot):'—']}));cab='ranking'}
  else if(HF.vis==='dia'){const m=new Map();L.filter(l=>!l.na).forEach(l=>{let o=m.get(l.data);if(!o)m.set(l.data,o={data:l.data,h70:0,h100:0,col:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;o.col.add(l.mat||l.nome)});
   head=`<div class="hehead"><div class="tt"><h3>Horas extras por dia</h3><p>Soma das horas lançadas em cada dia do período filtrado.</p></div><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
   cols=['Data','Colaboradores','HE 70%','HE 100%','Total HE'];
@@ -696,7 +708,7 @@ async function arquivoLembrado(forcar){
  if(!h)h=await escolherExcel();
  return h.getFile()}
 function pedirArquivo(){return new Promise(ok=>{const i=$('#arq'),f=()=>{i.removeEventListener('change',f);ok(i.files[0]||null)};modoArq='';i.value='';i.addEventListener('change',f);i.click()})}
-const assinaturaKM=D=>JSON.stringify([(D.semanas||[]).map(s=>[s.ini,s.fim,(s.registros||[]).map(r=>[r.placa,r.resp,r.ki,r.kf,r.obs,r.conf,r.fq??null])]),(D.cadastro||[]).map(c=>[c.placa,c.resp,c.fq??null])]);
+const assinaturaKM=D=>JSON.stringify([(D.semanas||[]).map(s=>[s.ini,s.fim,(s.registros||[]).map(r=>[r.placa,r.resp,r.ki,r.kf,r.obs,r.conf,r.fq??null])]),(D.cadastro||[]).map(c=>[c.placa,c.resp,c.fq??null,c.mats||[]])]);
 async function publicarArquivo(f){
  const buf=await f.arrayBuffer();const novas=lerPlanilha(buf);const D=juntar(RAW||{semanas:[]},novas);const ls=novas.map(x=>semLabel(x));
  if(RAW&&SRC==='publicado'&&assinaturaKM(D)===assinaturaKM(RAW))return 'Sem alteração nas informações de '+f.name+': nada foi publicado.'; // não atualiza o site à toa

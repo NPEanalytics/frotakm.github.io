@@ -12,7 +12,7 @@ import datetime as dt, glob, json, os, re, sys
 import zipfile
 import openpyxl
 
-APP_ID, APP_VERSAO = 'npe-frotakm', '1.22.0'
+APP_ID, APP_VERSAO = 'npe-frotakm', '1.23.0'
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARQ = os.path.join(RAIZ, 'dados.json')
 
@@ -56,8 +56,46 @@ def txt(v):
     return str(v if v is not None else '').strip()
 
 
+def mat_norm(v):
+    """matrícula sem zeros à esquerda ('007581' e 7581 são a mesma)."""
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    t = txt(v)
+    return t.lstrip('0') or ('0' if t else '')
+
+
+def unicos(vals, sep):
+    out = []
+    for v in vals:
+        for p in str(v or '').split(sep.strip()):
+            p = p.strip()
+            if p and p.upper() not in (x.upper() for x in out):
+                out.append(p)
+    return sep.join(out)
+
+
+def juntar_placa(regs):
+    """motoristas que dividem a mesma placa ficam juntos: uma linha por veículo
+    (nomes juntos; KM inicial = o menor, KM final = o maior)."""
+    m = {}
+    for r in regs:
+        o = m.get(r['placa'])
+        if o is None:
+            m[r['placa']] = dict(r)
+            continue
+        ki = [x for x in (o['ki'], r['ki']) if x is not None]
+        kf = [x for x in (o['kf'], r['kf']) if x is not None]
+        o['ki'] = min(ki) if ki else None
+        o['kf'] = max(kf) if kf else None
+        o['resp'] = unicos([o['resp'], r['resp']], ' / ')
+        o['obs'] = unicos([o['obs'], r['obs']], ' | ')
+        o['conf'] = unicos([o['conf'], r['conf']], ' / ')
+        o['fq'] = o.get('fq') or r.get('fq')
+    return list(m.values())
+
+
 def ler_cadastro(wb):
-    """Aba DADOS: motorista, placa e KM franquia de cada veículo."""
+    """Aba DADOS: motorista, placa, KM franquia e matrícula. Placa repetida = motoristas do mesmo veículo."""
     ws = next((w for w in wb.worksheets if w.title.strip().lower() == 'dados'), None)
     if ws is None:
         return []
@@ -65,7 +103,7 @@ def ler_cadastro(wb):
     hi, H, col = cabecalho(rows)
     if hi is None:
         return []
-    cP, cM, cQ = col('placa'), col(re.compile('motorista|respons')), col('franquia')
+    cP, cM, cQ, cMat = col('placa'), col(re.compile('motorista|respons')), col('franquia'), col('matr')
     cad = []
     for r in rows[hi + 1:]:
         cel = lambda c: r[c] if 0 <= c < len(r) else None
@@ -73,14 +111,28 @@ def ler_cadastro(wb):
         if not p:
             continue
         q = numero(cel(cQ)) if cQ >= 0 else None
-        cad.append({'placa': p, 'resp': txt(cel(cM)) if cM >= 0 else '', 'fq': q if q and q > 0 else None})
-    return cad
+        mt = mat_norm(cel(cMat)) if cMat >= 0 else ''
+        cad.append({'placa': p, 'resp': txt(cel(cM)) if cM >= 0 else '', 'fq': q if q and q > 0 else None,
+                    'mats': [mt] if mt else []})
+    por = {}
+    for c in cad:  # uma entrada por placa
+        o = por.get(c['placa'])
+        if o is None:
+            por[c['placa']] = dict(c, mats=list(c['mats']))
+        else:
+            o['resp'] = unicos([o['resp'], c['resp']], ' / ')
+            o['fq'] = o['fq'] or c['fq']
+            o['mats'] += [m for m in c['mats'] if m not in o['mats']]
+    for o in por.values():
+        if not o['mats']:
+            del o['mats']
+    return list(por.values()), cad
 
 
 def ler(caminho):
     wb = openpyxl.load_workbook(caminho, data_only=True)
-    cadastro = ler_cadastro(wb)
-    por_resp = {c['resp'].strip().upper(): c for c in cadastro if c['resp']}
+    cadastro, linhas_cad = ler_cadastro(wb)
+    por_resp = {c['resp'].strip().upper(): c for c in linhas_cad if c['resp']}  # nome de cada motorista -> placa
     por_placa = {c['placa']: c for c in cadastro}
     ws = next((w for w in wb.worksheets if 'acompanhamento' in w.title.lower()), wb.worksheets[0])
     rows = list(ws.iter_rows(values_only=True))
@@ -131,6 +183,8 @@ def ler(caminho):
                                'conf': txt(cel(cC)) if cC >= 0 else '', 'fq': fq})
     if not grupos:
         raise ValueError('nenhuma placa preenchida')
+    for g in grupos.values():
+        g['registros'] = juntar_placa(g['registros'])
     return list(grupos.values()), cadastro
 
 
