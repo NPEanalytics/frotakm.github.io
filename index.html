@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.18.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.19.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -153,11 +153,13 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
 .hbtn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
 .hbtn.dark:hover:not(:disabled){filter:brightness(1.12);background:var(--navy)}
 .hbtn:disabled{opacity:.5;cursor:not-allowed}
-.hekpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.hekpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .hekpis .card{padding:12px 16px}
 .hekpis span{display:block;font-size:12px;color:var(--muted)}
 .hekpis b{display:block;font-family:var(--disp);font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
-.hekpis .alerta b{color:var(--red)}
+.hekpis .alerta b{color:var(--amber)}
+.hekpis .maximo b{color:var(--red)}
+.hekpis em{display:block;font-style:normal;font-size:11px;color:var(--muted)}
 .hefil{display:grid;grid-template-columns:2fr 1.3fr 1fr 1fr auto;gap:10px 12px;align-items:end}
 .hefil label{display:block;font-size:12px;font-weight:600;margin-bottom:3px;color:var(--muted)}
 .hefil input,.hefil select{width:100%;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
@@ -171,8 +173,14 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
 .hehead .chk{display:flex;align-items:center;gap:6px;font-weight:500;cursor:pointer;height:34px}
 .hetab th{background:var(--navy)}
 .hetab td.tot{font-weight:700}
-.hetab tr.al td{background:rgba(201,56,46,.10)}
-.hetab tr.al td.alc{color:var(--red);font-weight:600}
+.hetab tr.al td{background:rgba(233,169,18,.14)}
+.hetab tr.al td.alc{color:#a87400;font-weight:600}
+:root[data-theme="dark"] .hetab tr.al td.alc{color:var(--amber)}
+.hetab tr.mx td{background:rgba(201,56,46,.12)}
+.hetab tr.mx td.alc{color:var(--red);font-weight:700}
+.helim{position:relative;display:inline-block;width:70px;height:7px;border-radius:4px;background:var(--track);vertical-align:middle;margin-left:8px;overflow:hidden}
+.helim i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.heleg{display:inline-flex;gap:12px;flex-wrap:wrap;margin-left:6px}.heleg span{display:inline-flex;align-items:center;gap:4px}.heleg i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .hetab tbody tr{cursor:default}
 .hevazio{padding:34px 10px;text-align:center;color:var(--muted)}
 .hevazio b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
@@ -361,8 +369,8 @@ const ST_COR=()=>({'OK':C.teal,'Verificar KM':C.red,'Sem leitura':C.amber});
 /* ---------- página: Horas Extras ----------
    Dados em horas-extras.json (ao lado do index.html), quando a planilha de HE for definida:
    {app:'npe-frotakm',tipo:'horas-extras',arquivo,atualizado,excluidos,lancamentos:[{data:'AAAA-MM-DD',mat,nome,cc,h70,h100}]}
-   h70/h100 em horas decimais. Alerta: 55h ou mais no período filtrado. */
-let HE=null,HE_TXT='';const HE_LIM=55;
+   h70/h100 em horas decimais. Alerta (amarelo): 55h ou mais no período filtrado; máximo 60h (acima: vermelho). */
+let HE=null,HE_TXT='';const HE_LIM=55,HE_MAX=60; // alerta a partir de 55h; máximo permitido 60h (acima: vermelho)
 const HF={q:'',cc:'*',ini:'',fim:'',vis:'ranking',alertas:false};
 const hm=h=>{if(h==null||isNaN(h))return '–';const m=Math.round(h*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
 const dBRc=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
@@ -372,7 +380,7 @@ setInterval(carregarHE,2*60*1000);
 function heFiltrados(){const q=HF.q.trim().toLowerCase();
  return heL().filter(l=>(!q||String(l.nome||'').toLowerCase().includes(q)||String(l.mat||'').toLowerCase().includes(q))&&(HF.cc==='*'||l.cc===HF.cc)&&(!HF.ini||l.data>=HF.ini)&&(!HF.fim||l.data<=HF.fim))}
 function heRanking(L){const m=new Map();L.forEach(l=>{const k=String(l.mat||l.nome);let o=m.get(k);if(!o)m.set(k,o={mat:l.mat||'',nome:l.nome||'',cc:l.cc||'',h70:0,h100:0,dias:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;if((+l.h70||0)+(+l.h100||0)>0)o.dias.add(l.data)});
- return [...m.values()].map(o=>Object.assign(o,{tot:o.h70+o.h100,nd:o.dias.size,al:o.h70+o.h100>=HE_LIM})).filter(o=>o.tot>0).sort((a,b)=>b.tot-a.tot||String(a.nome).localeCompare(b.nome))}
+ return [...m.values()].map(o=>Object.assign(o,{tot:o.h70+o.h100,nd:o.dias.size,al:o.h70+o.h100>=HE_LIM,mx:o.h70+o.h100>HE_MAX})).filter(o=>o.tot>0).sort((a,b)=>b.tot-a.tot||String(a.nome).localeCompare(b.nome))}
 function pgHE(){
  const L=heL(),ccs=uniq(L.map(l=>l.cc).filter(Boolean)).sort(),ds=L.map(l=>l.data).filter(Boolean).sort();
  const per=ds.length?dBRc(ds[0])+' a '+dBRc(ds[ds.length-1]):'período ainda não carregado';
@@ -391,15 +399,15 @@ function pgHE(){
   <div><button class="hbtn" id="heLimpar" type="button">Limpar filtros</button></div></div></section>
  <div class="c12 hesub" id="heSub">${[['ranking','Ranking'],['dia','Detalhado por dia'],['lanc','Lançamentos']].map(([k,t])=>`<button type="button" data-v="${k}" class="${HF.vis===k?'on':''}">${t}</button>`).join('')}</div>
  <section class="card c12 helist" id="heLista"></section>`}
-function heVista(){const L=heFiltrados(),R=heRanking(L),al=R.filter(r=>r.al);
- const k=(t,v,c='')=>`<div class="card ${c}"><span>${t}</span><b>${v}</b></div>`;
- $('#heKpis').innerHTML=k('Total de horas extras',HE?hm(sum(R,r=>r.tot)):'–')+k('HE 70%',HE?hm(sum(R,r=>r.h70)):'–')+k('HE 100%',HE?hm(sum(R,r=>r.h100)):'–')+k('Colaboradores com HE',HE?fmt(R.length):'–')+k('Colaboradores com '+HE_LIM+'h ou mais',HE?fmt(al.length):'–','alerta');
+function heVista(){const L=heFiltrados(),R=heRanking(L),al=R.filter(r=>r.al),mx=R.filter(r=>r.mx);
+ const k=(t,v,c='',e='')=>`<div class="card ${c}"><span>${t}</span><b>${v}</b>${e?`<em>${e}</em>`:''}</div>`;
+ $('#heKpis').innerHTML=k('Total de horas extras',HE?hm(sum(R,r=>r.tot)):'–')+k('HE 70%',HE?hm(sum(R,r=>r.h70)):'–')+k('HE 100%',HE?hm(sum(R,r=>r.h100)):'–')+k('Colaboradores com HE',HE?fmt(R.length):'–')+k('Em alerta ('+HE_LIM+'h a '+HE_MAX+'h)',HE?fmt(al.length-mx.length):'–','alerta','perto do máximo')+k('Acima do máximo ('+HE_MAX+'h)',HE?fmt(mx.length):'–','maximo','passaram do limite');
  const vazio=t=>`<div class="hevazio">${t}</div>`;let cab,head,rows,cols;
  if(HF.vis==='ranking'){const V=HF.alertas?al:R;
-  head=`<div class="hehead"><div class="tt"><h3>Ranking de horas extras</h3><p>Em vermelho, colaboradores com ${HE_LIM}h ou mais no período filtrado.</p></div>
+  head=`<div class="hehead"><div class="tt"><h3>Ranking de horas extras</h3><p>No período filtrado: <span class="heleg"><span><i style="background:${C.amber}"></i>alerta: ${HE_LIM}h ou mais</span><span><i style="background:${C.red}"></i>acima do máximo de ${HE_MAX}h</span></span></p></div>
    <label class="chk"><input type="checkbox" id="heAl"${HF.alertas?' checked':''}> Somente alertas</label><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
   cols=['Posição','Matrícula','Nome','CC','HE 70%','HE 100%','Total HE','Dias com HE','Alerta'];
-  rows=V.map((r,i)=>({al:r.al,c:[i+1,r.mat,r.nome,r.cc,hm(r.h70),hm(r.h100),hm(r.tot),r.nd,r.al?HE_LIM+'h ou mais':'—']}));cab='ranking'}
+  rows=V.map((r,i)=>({al:r.al&&!r.mx,mx:r.mx,lim:r.tot/HE_MAX,c:[i+1,r.mat,r.nome,r.cc,hm(r.h70),hm(r.h100),hm(r.tot),r.nd,r.mx?'Passou '+hm(r.tot-HE_MAX)+' do máximo':r.al?'Alerta · faltam '+hm(HE_MAX-r.tot):'—']}));cab='ranking'}
  else if(HF.vis==='dia'){const m=new Map();L.forEach(l=>{let o=m.get(l.data);if(!o)m.set(l.data,o={data:l.data,h70:0,h100:0,col:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;o.col.add(l.mat||l.nome)});
   head=`<div class="hehead"><div class="tt"><h3>Horas extras por dia</h3><p>Soma das horas lançadas em cada dia do período filtrado.</p></div><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
   cols=['Data','Colaboradores','HE 70%','HE 100%','Total HE'];
@@ -410,7 +418,7 @@ function heVista(){const L=heFiltrados(),R=heRanking(L),al=R.filter(r=>r.al);
  const num=c=>/^(Posição|HE|Total|Dias|Colaboradores)/.test(c),it=c=>c==='Total HE';
  const corpo=!HE?vazio('<b>Aguardando dados</b>A tabela será preenchida quando a planilha de horas extras for enviada.')
   :!rows.length?vazio('Nenhum lançamento para os filtros escolhidos.')
-  :`<div class="tw"><table class="hetab"><thead><tr>${cols.map(c=>`<th${num(c)?' class="n"':''}>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.al?' class="al"':''}>${r.c.map((v,i)=>`<td class="${num(cols[i])?'n':''}${it(cols[i])?' tot':''}${cols[i]==='Alerta'?' alc':''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  :`<div class="tw"><table class="hetab"><thead><tr>${cols.map(c=>`<th${num(c)?' class="n"':''}>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.mx?' class="mx"':r.al?' class="al"':''}>${r.c.map((v,i)=>`<td class="${num(cols[i])?'n':''}${it(cols[i])?' tot':''}${cols[i]==='Alerta'?' alc':''}">${esc(v)}${it(cols[i])&&r.lim!=null?`<span class="helim" title="${Math.round(r.lim*100)}% do máximo de ${HE_MAX}h"><i style="width:${Math.min(100,r.lim*100).toFixed(0)}%;background:${r.mx?C.red:r.al?C.amber:C.teal2}"></i></span>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  $('#heLista').innerHTML=head+corpo;
  const ex=$('#heExp');ex.disabled=!HE||!rows.length;ex.onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([cols,...rows.map(r=>r.c)]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Horas extras');XLSX.writeFile(wb,'horas-extras-'+cab+'.xlsx')};
  const a=$('#heAl');if(a)a.onchange=()=>{HF.alertas=a.checked;heVista()}}

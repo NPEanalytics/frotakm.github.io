@@ -16,6 +16,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 | 1.16.0 | Planilha com **aba DADOS** (cadastro: motorista, placa, KM franquia): veículo cadastrado sem lançamento aparece como "Sem leitura"; placa preenchida pelo PROCV; colunas **Franquia/mês** e **Uso no mês** e indicador "Acima da franquia no mês"; semana pelas colunas "Semana (início)" e "SEMANA (FINAL)" |
 | 1.17.0 | Cartão **Controle de franquia de KM**: amarelo a partir de 80% da franquia do mês (quase passando), vermelho acima de 100% (passou); franquia vazia na aba DADOS = sem limite, sempre OK |
 | 1.18.0 | Responsividade: tela cheia só em telas ≥ 1200×800 e com altura mínima nos gráficos (se não couber, a página rola); no celular as barras por veículo ficam deitadas |
+| 1.19.0 | Horas Extras: alerta (amarelo) a partir de 55h e máximo de 60h (vermelho, acima do limite), com barra de uso do limite no ranking |
 | 1.12.0 | Novo ícone (velocímetro no azul NPE #324587) na aba, no celular e no cabeçalho; ícones antigos substituídos |
 | 1.11.0 | Painel nunca volta para dados mais antigos (cache do site); recarrega sozinho quando sai versão nova, mantendo os filtros; botão azul envia a planilha (mesmo caminho do PC) |
 | 1.9.1 | Sai a opção "Trocar o Excel do botão Atualizar agora"; o "Atualizar dados" passa a definir o arquivo do botão azul |
@@ -62,7 +63,7 @@ Layout pronto, aguardando a planilha. Os dados virão de `horas-extras.json` (ao
  "lancamentos":[{"data":"2026-11-21","mat":"123456","nome":"Fulano","cc":"CC01","h70":2.5,"h100":0}]}
 ```
 
-`h70`/`h100` em horas decimais. Colaboradores com 55h ou mais no período filtrado ficam em vermelho.
+`h70`/`h100` em horas decimais. No período filtrado: 55h ou mais = alerta (amarelo); acima de 60h = passou do máximo (vermelho).
 
 ## Instalar como aplicativo (PWA)
 
