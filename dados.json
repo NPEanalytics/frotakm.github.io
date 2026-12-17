@@ -1,7 +1,7 @@
 {
  "app": "npe-frotakm",
  "versao": "1.24.0",
- "atualizado": "2026-12-17T14:11:08Z",
+ "atualizado": "2026-12-17T17:32:26Z",
  "cadastro": [
   {
    "placa": "TWY4G95",
@@ -29,68 +29,104 @@
   },
   {
    "placa": "SYY1A90",
-   "resp": "WARLEY",
-   "fq": 3000
+   "resp": "WARLES",
+   "fq": 3000,
+   "mats": [
+    "149164"
+   ]
   },
   {
    "placa": "TCB3C83",
    "resp": "DEIVISON",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "7521"
+   ]
   },
   {
    "placa": "TZK6I90",
    "resp": "ERIVELTON",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "1308"
+   ]
   },
   {
    "placa": "TYP8H83",
    "resp": "WILBER",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "8178"
+   ]
   },
   {
    "placa": "TEA8E66",
    "resp": "VICENTE / MATIAS",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "150708",
+    "150529"
+   ]
   },
   {
    "placa": "TCE9C96",
    "resp": "LEANDRO / UENIO",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "5970",
+    "2933"
+   ]
   },
   {
    "placa": "TWY8F14",
    "resp": "TIAGO / LUIZ",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "2932",
+    "8430"
+   ]
   },
   {
    "placa": "TXK2E53",
    "resp": "NILTON",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "146797"
+   ]
   },
   {
    "placa": "TXK2E42",
    "resp": "RAMOM / CRISTIANO",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "146914",
+    "148493"
+   ]
   },
   {
    "placa": "UVV8D16",
    "resp": "CARLOS / JOÃO",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "2641",
+    "8973"
+   ]
   },
   {
    "placa": "TEC6E39",
    "resp": "GABRIEL",
-   "fq": 3000
-  },
-  {
-   "placa": "RVO6B96",
-   "resp": "DEIVID",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "146857"
+   ]
   },
   {
    "placa": "TWY4G94",
    "resp": "WENDEL",
-   "fq": 3000
+   "fq": 3000,
+   "mats": [
+    "2055"
+   ]
   }
  ],
  "semanas": [
@@ -270,7 +306,7 @@
     },
     {
      "placa": "SYY1A90",
-     "resp": "WARLEY",
+     "resp": "WARLES",
      "ki": 28768,
      "kf": 29620,
      "obs": "",
@@ -364,15 +400,6 @@
      "resp": "GABRIEL",
      "ki": 53326,
      "kf": 56407,
-     "obs": "",
-     "conf": "",
-     "fq": 3000
-    },
-    {
-     "placa": "RVO6B96",
-     "resp": "DEIVID",
-     "ki": 190901,
-     "kf": 192689,
      "obs": "",
      "conf": "",
      "fq": 3000
