@@ -18,6 +18,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 | 1.18.0 | Responsividade: tela cheia só em telas ≥ 1200×800 e com altura mínima nos gráficos (se não couber, a página rola); no celular as barras por veículo ficam deitadas |
 | 1.19.0 | Horas Extras: alerta (amarelo) a partir de 55h e máximo de 60h (vermelho, acima do limite), com barra de uso do limite no ranking |
 | 1.20.0 | Horas Extras lê o **relatório de marcações (PONR060)**, enviado manualmente pelo site ("Abrir planilha" ou "Selecionar pasta", no modo editor); o GitHub junta cada relatório novo ao histórico em `horas-extras.json` |
+| 1.21.0 | Privacidade nas Horas Extras: o site lê o relatório no PC e publica **só** o `horas-extras.json`, com **nomes abreviados** (primeiro nome + iniciais); a planilha original não vai mais para o GitHub |
 | 1.12.0 | Novo ícone (velocímetro no azul NPE #324587) na aba, no celular e no cabeçalho; ícones antigos substituídos |
 | 1.11.0 | Painel nunca volta para dados mais antigos (cache do site); recarrega sozinho quando sai versão nova, mantendo os filtros; botão azul envia a planilha (mesmo caminho do PC) |
 | 1.9.1 | Sai a opção "Trocar o Excel do botão Atualizar agora"; o "Atualizar dados" passa a definir o arquivo do botão azul |
@@ -62,8 +63,10 @@ pelo site (o `.cmd` do PC cuida só da planilha de KM):
 
 1. Entre no **modo editor** (menu ▲).
 2. Na aba **Horas Extras**, clique em **Abrir planilha** (escolhe o arquivo) ou **Selecionar pasta** (pega o relatório mais novo da pasta).
-3. A planilha vai para `planilha/horas-extras/Horas_Extras.xlsx`; o GitHub Actions (`scripts/atualizar_he.py`) gera o `horas-extras.json`.
+3. O navegador lê a planilha **no seu PC** e publica só o `horas-extras.json`, juntando ao histórico.
 
+**Privacidade:** o site e este repositório são públicos. Por isso a planilha original **não** vai para o GitHub e o nome
+sai abreviado (primeiro nome + iniciais, ex.: "CRISTIANO S. S."); ficam matrícula, centro de custo, datas e horas.
 Sem login os botões só mostram uma prévia local, sem publicar.
 
 Leitura: aba *Parametros* (Data Inicial/Final = período) e aba *Marcações* (Matricula, Nome, C.Custo, Data dd/mm, evento, Horas HHH:MM).

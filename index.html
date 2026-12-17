@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.20.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.21.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -372,11 +372,11 @@ const ST_COR=()=>({'OK':C.teal,'Verificar KM':C.red,'Sem leitura':C.amber});
    Fonte: relatório de marcações do ponto (PONR060), sempre uma planilha nova no mesmo modelo:
    aba "Parametros" (Data Inicial/Final = período) e aba "Marcações" (Matricula, Nome, C.Custo, Descricao, Data dd/mm,
    Cod, Descricao do evento, Horas HHH:MM). Evento com "100%" = HE 100%, senão HE 70%; evento terminado em "NA" fica fora das contas.
-   O GitHub (scripts/atualizar_he.py) junta cada planilha nova ao histórico em horas-extras.json:
+   O navegador lê a planilha no PC e publica só o horas-extras.json (nomes abreviados; a planilha não vai para o GitHub):
    {app,tipo:'horas-extras',atualizado,periodos:[{ini,fim,ccs}],lancamentos:[{data,mat,nome,cc,ccd,cod,ev,h70,h100,na?}]}
    Alerta (amarelo): 55h ou mais no período filtrado; máximo 60h (acima: vermelho). */
 let HE=null,HE_TXT='',HE_SRC='',HE_TAG='';const HE_LIM=55,HE_MAX=60; // alerta a partir de 55h; máximo permitido 60h (acima: vermelho)
-const HE_ARQ='horas-extras.json',HE_PLAN='planilha/horas-extras/Horas_Extras.xlsx';
+const HE_ARQ='horas-extras.json';
 const HF={q:'',cc:'*',ini:'',fim:'',vis:'ranking',alertas:false};
 const hm=h=>{if(h==null||isNaN(h))return '–';const m=Math.round(h*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
 const dBRc=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
@@ -386,10 +386,13 @@ async function lerHEtexto(){ // pela API do GitHub com ETag (chega na hora; 304 
   const r=await fetch('https://api.github.com/repos/'+GH.repo+'/contents/'+HE_ARQ+'?ref='+GH.branch,{cache:'no-store',headers:h});
   if(r.status===304||r.status===404)return '';if(!r.ok)throw new Error('API '+r.status);HE_TAG=r.headers.get('ETag')||'';return await r.text()}catch(_){API_OFF=Date.now()+10*60*1000}}
  const r=await fetch(HE_ARQ,{cache:'no-cache'});return r.ok?await r.text():''}
-async function carregarHE(){if(document.hidden||HE_SRC==='preview')return;try{const t=await lerHEtexto();if(!t||t===HE_TXT)return;const J=JSON.parse(t);if(J&&J.app&&J.app!==APP.id)return;
+async function carregarHE(){if(document.hidden||HE_SRC==='preview')return;try{const t=await lerHEtexto();if(!t||t===HE_TXT)return;const J=JSON.parse(t);if(J&&J.app&&J.app!==APP.id)return;(J.lancamentos||[]).forEach(l=>l.nome=abreviar(l.nome));
  if(HE&&maisAntigo(J,HE))return;const tinha=!!HE_TXT;HE_TXT=t;HE=J;HE_SRC='publicado';if(page.id==='horas-extras'){draw();if(tinha)toast('Horas extras atualizadas')}}catch(_){}}
 setInterval(carregarHE,60*1000);
 /* leitura da planilha PONR060 no navegador (mesma regra do scripts/atualizar_he.py) */
+/* privacidade: o site é público, então o nome sai abreviado (primeiro nome + iniciais) e a planilha original não sai do PC */
+const LIGA=new Set(['DA','DE','DO','DAS','DOS','E']);
+const abreviar=n=>{const p=String(n??'').trim().toUpperCase().split(/\s+/).filter(Boolean);return p.length?[p[0],...p.slice(1).filter(x=>!LIGA.has(x)).map(x=>x[0]+'.')].join(' '):''};
 const semAc=v=>String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function horasCel(v){if(v==null||v==='')return null;if(v instanceof Date)return v.getHours()+v.getMinutes()/60;if(typeof v==='number')return v<1?v*24:v;
  const m=String(v).match(/^\s*(\d+):(\d{1,2})/);if(m)return +m[1]+ +m[2]/60;const n=+String(v).replace(',','.');return isNaN(n)?null:n}
@@ -411,7 +414,7 @@ function lerHE(buf){
  const lanc=[],ccs=new Set();
  rows.slice(hi+1).forEach(r=>{const mat=String(r[cM]??'').trim();if(!mat)return;const cc=cC>=0?String(r[cC]??'').trim():'';if(cc)ccs.add(cc);
   const ev=String(r[cE]??'').trim(),h=horasCel(r[cH]);if(!ev||!h)return;const d=dia(r[cD]);if(!d)return;const E=ev.toUpperCase(),cem=E.includes('100');
-  const l={data:d,mat,nome:String(r[cN]??'').trim(),cc,ccd:cCD>=0?String(r[cCD]??'').trim():'',cod:cCod>=0?String(r[cCod]??'').trim():'',ev,h70:cem?0:+h.toFixed(4),h100:cem?+h.toFixed(4):0};
+  const l={data:d,mat,nome:abreviar(r[cN]),cc,ccd:cCD>=0?String(r[cCD]??'').trim():'',cod:cCod>=0?String(r[cCod]??'').trim():'',ev,h70:cem?0:+h.toFixed(4),h100:cem?+h.toFixed(4):0};
   if(/\bNA$/.test(E))l.na=true;lanc.push(l)});
  if(!lanc.length)throw new Error('nenhum lançamento de hora extra na planilha');
  const ds=lanc.map(l=>l.data).sort();return {ini:ini||ds[0],fim:fim||ds[ds.length-1],ccs:[...ccs].sort(),lancamentos:lanc}}
@@ -420,15 +423,23 @@ function juntarHE(base,n){const cc=new Set(n.ccs);
  const per=((base&&base.periodos)||[]).filter(p=>!(p.ini===n.ini&&p.fim===n.fim)).concat([{ini:n.ini,fim:n.fim,ccs:n.ccs}]).sort((a,b)=>(a.ini+a.fim).localeCompare(b.ini+b.fim));
  return {app:APP.id,tipo:'horas-extras',fonte:'Relatório de marcações (PONR060)',atualizado:new Date().toISOString(),periodos:per,
   lancamentos:fica.concat(n.lancamentos).sort((a,b)=>a.data.localeCompare(b.data)||String(a.nome).localeCompare(b.nome))}}
-/* envio MANUAL pelo site (o .cmd do PC só cuida da planilha de KM):
+/* envio MANUAL pelo site (o .cmd do PC só cuida da planilha de KM). Só o JSON é publicado, com nomes abreviados:
    Abrir planilha = escolhe o arquivo; Selecionar pasta = pega o relatório mais novo da pasta.
    No modo editor publica para todos; sem login só mostra aqui (prévia). */
 async function maisNovaDaPasta(dir){const fs=[];for await(const e of dir.values())if(e.kind==='file'&&/\.xlsx$/i.test(e.name)&&!e.name.startsWith('~$'))fs.push(await e.getFile());
  fs.sort((a,b)=>b.lastModified-a.lastModified);for(const f of fs){try{const buf=await f.arrayBuffer();return {f,buf,n:lerHE(buf)}}catch(_){}}
  throw new Error('nenhuma planilha de marcações (PONR060) nesta pasta')}
-async function usarHE(f,buf,n,publicar){const D=juntarHE(HE_SRC==='preview'?null:HE,n);
+async function publicarHE(n,nome){ // publica só o horas-extras.json (nomes abreviados), juntando ao que está no GitHub agora
+ let sha,base=null;
+ try{const r=await gh('/contents/'+HE_ARQ+'?ref='+GH.branch);sha=r.sha;
+  const t=r.content?new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g,'')),c=>c.charCodeAt(0))):await (await fetch(r.download_url,{cache:'no-store'})).text();
+  base=JSON.parse(t);(base.lancamentos||[]).forEach(l=>l.nome=abreviar(l.nome))}catch(e){if(e.status!==404)throw e}
+ const D=juntarHE(base,n),txt=JSON.stringify(D);
+ const corpo={message:'['+APP.nome+' v'+APP.versao+'] Horas extras enviadas pelo navegador ('+dBRc(n.ini)+' a '+dBRc(n.fim)+')',content:b64bin(new TextEncoder().encode(txt).buffer),branch:GH.branch};if(sha)corpo.sha=sha;
+ const c=(await gh('/contents/'+HE_ARQ,{method:'PUT',body:JSON.stringify(corpo)})).commit.sha.slice(0,7);HE_TXT=txt;return {c,D}}
+async function usarHE(f,buf,n,publicar){
  const per=dBRc(n.ini)+' a '+dBRc(n.fim),q=n.lancamentos.filter(l=>!l.na).length;
- if(publicar){const c=await publicarPlanilha(buf,f.name,HE_PLAN);HE=D;HE_SRC='publicado';draw();return 'Horas extras enviadas ('+c+'): '+f.name+' · '+per+' · '+q+' lançamentos. Fica online para todos em cerca de 1 minuto.'}
+ if(publicar){const {c,D}=await publicarHE(n,f.name);HE=D;HE_SRC='publicado';draw();return 'Horas extras publicadas ('+c+'): '+per+' · '+q+' lançamentos, com nomes abreviados. A planilha original não sai do seu PC. Fica online para todos em cerca de 1 minuto.'}
  HE=juntarHE(null,n);HE_SRC='preview';draw();return 'Prévia (não publicada): '+f.name+' · '+per+' · '+q+' lançamentos.'}
 function heFiltrados(){const q=HF.q.trim().toLowerCase();
  return heL().filter(l=>(!q||String(l.nome||'').toLowerCase().includes(q)||String(l.mat||'').toLowerCase().includes(q))&&(HF.cc==='*'||l.cc===HF.cc)&&(!HF.ini||l.data>=HF.ini)&&(!HF.fim||l.data<=HF.fim))}

@@ -1,5 +1,5 @@
-# Painel npe-frotakm: quando chega uma planilha nova em planilha/, atualiza o dados.json (KM)
-# e, para planilha/horas-extras/, o horas-extras.json (relatório de marcações PONR060)
+# Painel npe-frotakm: quando chega uma planilha nova em planilha/, atualiza o dados.json (KM).
+# Horas extras não passam por aqui: o site publica só o horas-extras.json, com nomes abreviados.
 name: Frota KM - atualizar dados
 on:
   push:
@@ -21,14 +21,12 @@ jobs:
           python-version: '3.12'
       - run: pip install openpyxl==3.1.5
       - run: python scripts/atualizar_dados.py
-      - run: python scripts/atualizar_he.py
-      - name: Publicar dados.json e horas-extras.json
+      - name: Publicar dados.json
         run: |
-          git add -N horas-extras.json 2>/dev/null || true
-          if git diff --quiet -- dados.json horas-extras.json; then echo "Sem mudança."; exit 0; fi
+          if git diff --quiet -- dados.json; then echo "Sem mudança."; exit 0; fi
           git config user.name "Frota KM (automático)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dados.json horas-extras.json 2>/dev/null || git add dados.json
+          git add dados.json
           git commit -m "[Frota KM] Atualiza dados (planilha automática)"
           git pull --rebase origin main
           git push origin HEAD:main
