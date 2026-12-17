@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.23.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.24.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -283,7 +283,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
    Aba DADOS (cadastro): veículo cadastrado sem linha na semana entra como "Sem leitura".
    KM FRANQUIA: franquia mensal (vazia ou 0 na aba DADOS = sem limite, sempre OK); o uso soma o KM rodado do veículo nas semanas que começam no mesmo mês. */
 const FAIXAS=[{n:'Até 500 km',max:500},{n:'501 a 1.000 km',max:1000},{n:'1.001 a 2.000 km',max:2000},{n:'Acima de 2.000 km',max:Infinity}];
-function status(r){if(r.ki==null||r.kf==null)return 'Sem leitura';if(r.kf<r.ki)return 'Verificar KM';return 'OK'}
+function status(r){if(r.div)return 'Verificar KM';if(r.ki==null||r.kf==null)return 'Sem leitura';if(r.kf<r.ki)return 'Verificar KM';return 'OK'}
 function prep(D){
  const cad=Array.isArray(D.cadastro)?D.cadastro.filter(c=>c&&c.placa):[],fqCad=new Map(cad.map(c=>[c.placa,c.fq]));
  const sem=(D.semanas||[]).filter(s=>s&&Array.isArray(s.registros)).map(s=>{const tem=new Set(s.registros.map(r=>r.placa));
@@ -304,7 +304,9 @@ function addDias(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+
 const matN=v=>{let t=String(v??'').trim();if(/^\d+\.0$/.test(t))t=t.slice(0,-2);return t.replace(/^0+(?=.)/,'')}; // '007581' = 7581
 const unicos=(vals,sep)=>{const o=[];vals.forEach(v=>String(v??'').split(sep.trim()).forEach(p=>{p=p.trim();if(p&&!o.some(x=>x.toUpperCase()===p.toUpperCase()))o.push(p)}));return o.join(sep)};
 /* motoristas que dividem a mesma placa ficam juntos: uma linha por veículo (nomes juntos; KM inicial = o menor, KM final = o maior) */
+const KM_SALTO=100; // motoristas da mesma placa com KM que não se encaixam (salto > 100 km) = conferir a planilha
 function juntarPlaca(regs){const m=new Map();regs.forEach(r=>{const o=m.get(r.placa);if(!o){m.set(r.placa,Object.assign({},r));return}
+ if(o.ki!=null&&o.kf!=null&&r.ki!=null&&r.kf!=null&&(r.ki-o.kf>KM_SALTO||o.ki-r.kf>KM_SALTO)){o.div=true;o.obs=unicos([o.obs,'KM diferentes entre os motoristas desta placa: confira a planilha'],' | ')}
  const ki=[o.ki,r.ki].filter(x=>x!=null),kf=[o.kf,r.kf].filter(x=>x!=null);o.ki=ki.length?Math.min(...ki):null;o.kf=kf.length?Math.max(...kf):null;
  o.resp=unicos([o.resp,r.resp],' / ');o.obs=unicos([o.obs,r.obs],' | ');o.conf=unicos([o.conf,r.conf],' / ');o.fq=o.fq||r.fq||null;if(o.falta&&!r.falta)delete o.falta});
  return [...m.values()]}
@@ -344,7 +346,7 @@ function lerPlanilha(buf){
   const k=ini||'';(grupos[k]=grupos[k]||{ini:ini,fim:fim,registros:[]}).registros.push({placa:p,resp:resp||(porPlaca.get(p)||{}).resp||'',ki,kf,obs:cO>=0?txt(r[cO]):'',conf:cC>=0?txt(r[cC]):'',fq})});
  const sem=Object.values(grupos);if(!sem.length)throw new Error('nenhuma placa preenchida na planilha');sem.forEach(g=>g.registros=juntarPlaca(g.registros));sem.cadastro=cadFinal;return sem}
 /* junta as semanas novas com o histórico: a mesma semana (mesma data de início) é substituída; o cadastro (aba DADOS) é o da planilha nova */
-function juntar(base,novas){const m=new Map((base.semanas||[]).map(s=>[s.ini||'',{ini:s.ini,fim:s.fim,registros:s.registros.map(({placa,resp,ki,kf,obs,conf,fq})=>({placa,resp,ki,kf,obs,conf,fq:fq??null}))}]));
+function juntar(base,novas){const m=new Map((base.semanas||[]).map(s=>[s.ini||'',{ini:s.ini,fim:s.fim,registros:s.registros.map(({placa,resp,ki,kf,obs,conf,fq,div})=>Object.assign({placa,resp,ki,kf,obs,conf,fq:fq??null},div?{div:true}:{}))}]));
  novas.forEach(s=>m.set(s.ini||'',s));
  const cad=novas.cadastro&&novas.cadastro.length?novas.cadastro:(base.cadastro||[]);
  return {app:APP.id,versao:APP.versao,atualizado:new Date().toISOString(),cadastro:cad,semanas:[...m.values()].sort((a,b)=>(a.ini||'').localeCompare(b.ini||''))}}
@@ -708,7 +710,7 @@ async function arquivoLembrado(forcar){
  if(!h)h=await escolherExcel();
  return h.getFile()}
 function pedirArquivo(){return new Promise(ok=>{const i=$('#arq'),f=()=>{i.removeEventListener('change',f);ok(i.files[0]||null)};modoArq='';i.value='';i.addEventListener('change',f);i.click()})}
-const assinaturaKM=D=>JSON.stringify([(D.semanas||[]).map(s=>[s.ini,s.fim,(s.registros||[]).map(r=>[r.placa,r.resp,r.ki,r.kf,r.obs,r.conf,r.fq??null])]),(D.cadastro||[]).map(c=>[c.placa,c.resp,c.fq??null,c.mats||[]])]);
+const assinaturaKM=D=>JSON.stringify([(D.semanas||[]).map(s=>[s.ini,s.fim,(s.registros||[]).map(r=>[r.placa,r.resp,r.ki,r.kf,r.obs,r.conf,r.fq??null,!!r.div])]),(D.cadastro||[]).map(c=>[c.placa,c.resp,c.fq??null,c.mats||[]])]);
 async function publicarArquivo(f){
  const buf=await f.arrayBuffer();const novas=lerPlanilha(buf);const D=juntar(RAW||{semanas:[]},novas);const ls=novas.map(x=>semLabel(x));
  if(RAW&&SRC==='publicado'&&assinaturaKM(D)===assinaturaKM(RAW))return 'Sem alteração nas informações de '+f.name+': nada foi publicado.'; // não atualiza o site à toa

@@ -12,7 +12,7 @@ import datetime as dt, glob, json, os, re, sys
 import zipfile
 import openpyxl
 
-APP_ID, APP_VERSAO = 'npe-frotakm', '1.23.0'
+APP_ID, APP_VERSAO = 'npe-frotakm', '1.24.0'
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARQ = os.path.join(RAIZ, 'dados.json')
 
@@ -74,6 +74,9 @@ def unicos(vals, sep):
     return sep.join(out)
 
 
+KM_SALTO = 100  # salto maior que isso entre motoristas da mesma placa = conferir
+
+
 def juntar_placa(regs):
     """motoristas que dividem a mesma placa ficam juntos: uma linha por veículo
     (nomes juntos; KM inicial = o menor, KM final = o maior)."""
@@ -83,6 +86,9 @@ def juntar_placa(regs):
         if o is None:
             m[r['placa']] = dict(r)
             continue
+        if None not in (o['ki'], o['kf'], r['ki'], r['kf']) and (r['ki'] - o['kf'] > KM_SALTO or o['ki'] - r['kf'] > KM_SALTO):
+            o['div'] = True  # KM dos motoristas não se encaixam: o painel mostra "Verificar KM"
+            o['obs'] = unicos([o['obs'], 'KM diferentes entre os motoristas desta placa: confira a planilha'], ' | ')
         ki = [x for x in (o['ki'], r['ki']) if x is not None]
         kf = [x for x in (o['kf'], r['kf']) if x is not None]
         o['ki'] = min(ki) if ki else None
