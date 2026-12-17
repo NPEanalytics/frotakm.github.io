@@ -1,17 +1,12 @@
 {
  "app": "npe-frotakm",
- "versao": "1.17.0",
- "atualizado": "2026-12-15T19:55:03Z",
+ "versao": "1.22.0",
+ "atualizado": "2026-12-17T14:04:08Z",
  "cadastro": [
   {
-   "placa": "TWY4G94",
-   "resp": "WENDEL/JULIA/PEDRO",
-   "fq": 3000
-  },
-  {
    "placa": "TWY4G95",
-   "resp": "ATENDIMENTO CANTEIRO/GLEISSON",
-   "fq": 3000
+   "resp": "GLEISSON",
+   "fq": null
   },
   {
    "placa": "TCD7B22",
@@ -45,42 +40,72 @@
   },
   {
    "placa": "TEA8E66",
-   "resp": "VICENTE/MATIAS",
+   "resp": "VICENTE",
+   "fq": null
+  },
+  {
+   "placa": "TEA8E66",
+   "resp": "MATIAS",
    "fq": null
   },
   {
    "placa": "TCE9C96",
-   "resp": "UENIO/LEANDRO",
+   "resp": "LEANDRO",
+   "fq": null
+  },
+  {
+   "placa": "TCE9C96",
+   "resp": "UENIO",
    "fq": null
   },
   {
    "placa": "TWY8F14",
-   "resp": "TIAGO/LUIZ",
+   "resp": "TIAGO",
    "fq": null
   },
   {
-   "placa": "RNN8I10",
-   "resp": "NILTON/VICENTE",
-   "fq": null
-  },
-  {
-   "placa": "TXK2E42",
-   "resp": "CRISTIANO/RAMOM",
+   "placa": "TWY8F14",
+   "resp": "LUIZ",
    "fq": null
   },
   {
    "placa": "TXK2E53",
-   "resp": "CARLOS/JOÃO",
+   "resp": "NILTON",
+   "fq": null
+  },
+  {
+   "placa": "TXK2E42",
+   "resp": "RAMOM",
+   "fq": null
+  },
+  {
+   "placa": "TXK2E42",
+   "resp": "CRISTIANO",
+   "fq": null
+  },
+  {
+   "placa": "UVV8D16",
+   "resp": "CARLOS",
+   "fq": null
+  },
+  {
+   "placa": "UVV8D16",
+   "resp": "JOÃO",
    "fq": null
   },
   {
    "placa": "TEC6E39",
-   "resp": "Gabriel",
+   "resp": "GABRIEL",
    "fq": null
   },
   {
    "placa": "RVO6B96",
    "resp": "DEIVID",
+   "fq": null
+  },
+  {
+   "placa": "TWY4G94",
+   "resp": "WENDEL",
    "fq": null
   }
  ],
@@ -225,21 +250,21 @@
    "registros": [
     {
      "placa": "TWY4G94",
-     "resp": "WENDEL/JULIA/PEDRO",
+     "resp": "WENDEL",
      "ki": 53672,
      "kf": 54096,
      "obs": "",
      "conf": "",
-     "fq": 3000
+     "fq": null
     },
     {
      "placa": "TWY4G95",
-     "resp": "ATENDIMENTO CANTEIRO/GLEISSON",
+     "resp": "GLEISSON",
      "ki": 50343,
      "kf": 50983,
      "obs": "",
      "conf": "",
-     "fq": 3000
+     "fq": null
     },
     {
      "placa": "TCD7B22",
@@ -297,7 +322,16 @@
     },
     {
      "placa": "TEA8E66",
-     "resp": "VICENTE/MATIAS",
+     "resp": "MATIAS",
+     "ki": 79202,
+     "kf": 80022,
+     "obs": "",
+     "conf": "",
+     "fq": null
+    },
+    {
+     "placa": "TEA8E66",
+     "resp": "VICENTE",
      "ki": 79202,
      "kf": 80022,
      "obs": "",
@@ -306,7 +340,16 @@
     },
     {
      "placa": "TCE9C96",
-     "resp": "UENIO/LEANDRO",
+     "resp": "UENIO",
+     "ki": 84949,
+     "kf": 85687,
+     "obs": "",
+     "conf": "",
+     "fq": null
+    },
+    {
+     "placa": "TCE9C96",
+     "resp": "LEANDRO",
      "ki": 84949,
      "kf": 85687,
      "obs": "",
@@ -315,7 +358,7 @@
     },
     {
      "placa": "TWY8F14",
-     "resp": "TIAGO/LUIZ",
+     "resp": "TIAGO",
      "ki": 54818,
      "kf": 56735,
      "obs": "",
@@ -323,8 +366,26 @@
      "fq": null
     },
     {
-     "placa": "RNN8I10",
-     "resp": "NILTON/VICENTE",
+     "placa": "TWY8F14",
+     "resp": "LUIZ",
+     "ki": 54818,
+     "kf": 56735,
+     "obs": "",
+     "conf": "",
+     "fq": null
+    },
+    {
+     "placa": "TXK2E53",
+     "resp": "NILTON",
+     "ki": 112724,
+     "kf": 113758,
+     "obs": "",
+     "conf": "",
+     "fq": null
+    },
+    {
+     "placa": "TEA8E66",
+     "resp": "VICENTE",
      "ki": 112724,
      "kf": 113758,
      "obs": "",
@@ -333,7 +394,7 @@
     },
     {
      "placa": "TXK2E42",
-     "resp": "CRISTIANO/RAMOM",
+     "resp": "CRISTIANO",
      "ki": 55480,
      "kf": 58273,
      "obs": "",
@@ -341,8 +402,26 @@
      "fq": null
     },
     {
-     "placa": "TXK2E53",
-     "resp": "CARLOS/JOÃO",
+     "placa": "TXK2E42",
+     "resp": "RAMOM",
+     "ki": 55480,
+     "kf": 58273,
+     "obs": "",
+     "conf": "",
+     "fq": null
+    },
+    {
+     "placa": "UVV8D16",
+     "resp": "CARLOS",
+     "ki": 65535,
+     "kf": 66440,
+     "obs": "",
+     "conf": "",
+     "fq": null
+    },
+    {
+     "placa": "UVV8D16",
+     "resp": "JOÃO",
      "ki": 65535,
      "kf": 66440,
      "obs": "",
@@ -351,7 +430,7 @@
     },
     {
      "placa": "TEC6E39",
-     "resp": "Gabriel",
+     "resp": "GABRIEL",
      "ki": 53326,
      "kf": 56407,
      "obs": "",
