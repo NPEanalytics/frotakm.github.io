@@ -12,7 +12,7 @@ import datetime as dt, glob, json, os, re, sys
 import zipfile
 import openpyxl
 
-APP_ID, APP_VERSAO = 'npe-frotakm', '1.19.0'
+APP_ID, APP_VERSAO = 'npe-frotakm', '1.20.0'
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARQ = os.path.join(RAIZ, 'dados.json')
 

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard Frota KM | NPE</title>
 <script>/* Identificação deste painel: os sites npeanalytics.github.io/* dividem o mesmo armazenamento do navegador, por isso toda chave leva o prefixo APP.id */
-var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.19.0'};
+var APP={id:'npe-frotakm',nome:'Frota KM',versao:'1.20.0'};
 try{var t=localStorage.getItem(APP.id+'-tema')||localStorage.getItem('painel-frota-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#324587">
 <meta name="description" content="Acompanhamento semanal de quilometragem da frota">
@@ -176,6 +176,7 @@ footer button{background:none;border:0;color:var(--teal);cursor:pointer;font:inh
 .hetab tr.al td{background:rgba(233,169,18,.14)}
 .hetab tr.al td.alc{color:#a87400;font-weight:600}
 :root[data-theme="dark"] .hetab tr.al td.alc{color:var(--amber)}
+.hetab tr.na td{color:var(--muted);text-decoration:line-through}
 .hetab tr.mx td{background:rgba(201,56,46,.12)}
 .hetab tr.mx td.alc{color:var(--red);font-weight:700}
 .helim{position:relative;display:inline-block;width:70px;height:7px;border-radius:4px;background:var(--track);vertical-align:middle;margin-left:8px;overflow:hidden}
@@ -248,6 +249,7 @@ body.p-he #semBox,body.p-he #filters,body.p-he #chips{display:none!important}
 <footer><span id="foot"></span><span><button id="reset" hidden>Voltar aos dados publicados</button></span></footer>
 <div id="toast" hidden></div>
 <input type="file" id="arq" accept=".xlsx,.xlsm,.xls" hidden>
+<input type="file" id="arqHE" accept=".xlsx" hidden>
 <dialog id="tokDlg" aria-labelledby="tokT">
  <h3 id="tokT">Modo editor</h3>
  <p>Cole o token do GitHub com <b>Contents: Read and write</b> no repositório <b id="tokRepo"></b>. Ele fica guardado só neste navegador; sem ele ninguém consegue atualizar os dados.</p>
@@ -367,33 +369,86 @@ const togg=(k,v)=>{F[k].has(v)?F[k].delete(v):F[k].add(v);draw()};
 const ST_COR=()=>({'OK':C.teal,'Verificar KM':C.red,'Sem leitura':C.amber});
 
 /* ---------- página: Horas Extras ----------
-   Dados em horas-extras.json (ao lado do index.html), quando a planilha de HE for definida:
-   {app:'npe-frotakm',tipo:'horas-extras',arquivo,atualizado,excluidos,lancamentos:[{data:'AAAA-MM-DD',mat,nome,cc,h70,h100}]}
-   h70/h100 em horas decimais. Alerta (amarelo): 55h ou mais no período filtrado; máximo 60h (acima: vermelho). */
-let HE=null,HE_TXT='';const HE_LIM=55,HE_MAX=60; // alerta a partir de 55h; máximo permitido 60h (acima: vermelho)
+   Fonte: relatório de marcações do ponto (PONR060), sempre uma planilha nova no mesmo modelo:
+   aba "Parametros" (Data Inicial/Final = período) e aba "Marcações" (Matricula, Nome, C.Custo, Descricao, Data dd/mm,
+   Cod, Descricao do evento, Horas HHH:MM). Evento com "100%" = HE 100%, senão HE 70%; evento terminado em "NA" fica fora das contas.
+   O GitHub (scripts/atualizar_he.py) junta cada planilha nova ao histórico em horas-extras.json:
+   {app,tipo:'horas-extras',atualizado,periodos:[{ini,fim,ccs}],lancamentos:[{data,mat,nome,cc,ccd,cod,ev,h70,h100,na?}]}
+   Alerta (amarelo): 55h ou mais no período filtrado; máximo 60h (acima: vermelho). */
+let HE=null,HE_TXT='',HE_SRC='',HE_TAG='';const HE_LIM=55,HE_MAX=60; // alerta a partir de 55h; máximo permitido 60h (acima: vermelho)
+const HE_ARQ='horas-extras.json',HE_PLAN='planilha/horas-extras/Horas_Extras.xlsx';
 const HF={q:'',cc:'*',ini:'',fim:'',vis:'ranking',alertas:false};
 const hm=h=>{if(h==null||isNaN(h))return '–';const m=Math.round(h*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
 const dBRc=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 const heL=()=>(HE&&Array.isArray(HE.lancamentos))?HE.lancamentos:[];
-async function carregarHE(){if(document.hidden)return;try{const r=await fetch('horas-extras.json',{cache:'no-cache'});if(!r.ok)return;const t=await r.text();if(t===HE_TXT)return;const J=JSON.parse(t);if(J&&J.app&&J.app!==APP.id)return;HE_TXT=t;HE=J;if(page.id==='horas-extras')draw()}catch(_){}}
-setInterval(carregarHE,2*60*1000);
+async function lerHEtexto(){ // pela API do GitHub com ETag (chega na hora; 304 não gasta limite) ou, se falhar, pelo arquivo do site
+ if(Date.now()>API_OFF){try{const h={Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'};const tk=ghTok();if(tk)h.Authorization='Bearer '+tk;if(HE_TAG)h['If-None-Match']=HE_TAG;
+  const r=await fetch('https://api.github.com/repos/'+GH.repo+'/contents/'+HE_ARQ+'?ref='+GH.branch,{cache:'no-store',headers:h});
+  if(r.status===304||r.status===404)return '';if(!r.ok)throw new Error('API '+r.status);HE_TAG=r.headers.get('ETag')||'';return await r.text()}catch(_){API_OFF=Date.now()+10*60*1000}}
+ const r=await fetch(HE_ARQ,{cache:'no-cache'});return r.ok?await r.text():''}
+async function carregarHE(){if(document.hidden||HE_SRC==='preview')return;try{const t=await lerHEtexto();if(!t||t===HE_TXT)return;const J=JSON.parse(t);if(J&&J.app&&J.app!==APP.id)return;
+ if(HE&&maisAntigo(J,HE))return;const tinha=!!HE_TXT;HE_TXT=t;HE=J;HE_SRC='publicado';if(page.id==='horas-extras'){draw();if(tinha)toast('Horas extras atualizadas')}}catch(_){}}
+setInterval(carregarHE,60*1000);
+/* leitura da planilha PONR060 no navegador (mesma regra do scripts/atualizar_he.py) */
+const semAc=v=>String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function horasCel(v){if(v==null||v==='')return null;if(v instanceof Date)return v.getHours()+v.getMinutes()/60;if(typeof v==='number')return v<1?v*24:v;
+ const m=String(v).match(/^\s*(\d+):(\d{1,2})/);if(m)return +m[1]+ +m[2]/60;const n=+String(v).replace(',','.');return isNaN(n)?null:n}
+function lerHE(buf){
+ const u8=new Uint8Array(buf.slice(0,2));if(u8[0]!==0x50||u8[1]!==0x4B)throw new Error('esse arquivo não é uma planilha do Excel salva no PC (parece um atalho).');
+ const wb=XLSX.read(buf,{type:'array',cellDates:true});
+ const aba=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});
+ let ini=null,fim=null;const nP=wb.SheetNames.find(n=>semAc(n).startsWith('parametro'));
+ if(nP)aba(nP).forEach(r=>{const p=semAc(r[0]);if(p.includes('data inicial'))ini=dataCel(r[1]);else if(p.includes('data final'))fim=dataCel(r[1])});
+ const nM=wb.SheetNames.find(n=>semAc(n).startsWith('marca'))||wb.SheetNames[1]||wb.SheetNames[0];
+ const rows=aba(nM),hi=rows.findIndex(r=>r.some(c=>semAc(c)==='matricula'));
+ if(hi<0)throw new Error('não encontrei o cabeçalho "Matricula" na aba '+nM+'. É o relatório de marcações (PONR060)?');
+ const H=rows[hi].map(semAc),ix=(n,d=-1)=>H.findIndex((h,i)=>i>d&&h===n);
+ const cM=ix('matricula'),cN=ix('nome'),cC=ix('c.custo'),cCD=ix('descricao',cC),cD=ix('data'),cCod=ix('cod'),cE=ix('descricao',cCod),cH=ix('horas');
+ if(Math.min(cM,cD,cE,cH)<0)throw new Error('colunas esperadas: Matricula, Data, Descricao (evento) e Horas');
+ const anos=[...new Set([ini,fim].filter(Boolean).map(d=>+d.slice(0,4)))];if(!anos.length)anos.push(new Date().getFullYear());
+ const dia=v=>{const d=dataCel(v);if(d&&/^\d{4}-/.test(d)&&!/^\d{1,2}\/\d{1,2}$/.test(String(v).trim()))return d;const m=String(v??'').match(/(\d{1,2})\/(\d{1,2})/);if(!m)return null;
+  const c=anos.map(y=>y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'));return (ini&&fim&&c.find(x=>x>=ini&&x<=fim))||c[c.length-1]};
+ const lanc=[],ccs=new Set();
+ rows.slice(hi+1).forEach(r=>{const mat=String(r[cM]??'').trim();if(!mat)return;const cc=cC>=0?String(r[cC]??'').trim():'';if(cc)ccs.add(cc);
+  const ev=String(r[cE]??'').trim(),h=horasCel(r[cH]);if(!ev||!h)return;const d=dia(r[cD]);if(!d)return;const E=ev.toUpperCase(),cem=E.includes('100');
+  const l={data:d,mat,nome:String(r[cN]??'').trim(),cc,ccd:cCD>=0?String(r[cCD]??'').trim():'',cod:cCod>=0?String(r[cCod]??'').trim():'',ev,h70:cem?0:+h.toFixed(4),h100:cem?+h.toFixed(4):0};
+  if(/\bNA$/.test(E))l.na=true;lanc.push(l)});
+ if(!lanc.length)throw new Error('nenhum lançamento de hora extra na planilha');
+ const ds=lanc.map(l=>l.data).sort();return {ini:ini||ds[0],fim:fim||ds[ds.length-1],ccs:[...ccs].sort(),lancamentos:lanc}}
+function juntarHE(base,n){const cc=new Set(n.ccs);
+ const fica=((base&&base.lancamentos)||[]).filter(l=>!(l.data>=n.ini&&l.data<=n.fim&&(!cc.size||cc.has(l.cc))));
+ const per=((base&&base.periodos)||[]).filter(p=>!(p.ini===n.ini&&p.fim===n.fim)).concat([{ini:n.ini,fim:n.fim,ccs:n.ccs}]).sort((a,b)=>(a.ini+a.fim).localeCompare(b.ini+b.fim));
+ return {app:APP.id,tipo:'horas-extras',fonte:'Relatório de marcações (PONR060)',atualizado:new Date().toISOString(),periodos:per,
+  lancamentos:fica.concat(n.lancamentos).sort((a,b)=>a.data.localeCompare(b.data)||String(a.nome).localeCompare(b.nome))}}
+/* envio MANUAL pelo site (o .cmd do PC só cuida da planilha de KM):
+   Abrir planilha = escolhe o arquivo; Selecionar pasta = pega o relatório mais novo da pasta.
+   No modo editor publica para todos; sem login só mostra aqui (prévia). */
+async function maisNovaDaPasta(dir){const fs=[];for await(const e of dir.values())if(e.kind==='file'&&/\.xlsx$/i.test(e.name)&&!e.name.startsWith('~$'))fs.push(await e.getFile());
+ fs.sort((a,b)=>b.lastModified-a.lastModified);for(const f of fs){try{const buf=await f.arrayBuffer();return {f,buf,n:lerHE(buf)}}catch(_){}}
+ throw new Error('nenhuma planilha de marcações (PONR060) nesta pasta')}
+async function usarHE(f,buf,n,publicar){const D=juntarHE(HE_SRC==='preview'?null:HE,n);
+ const per=dBRc(n.ini)+' a '+dBRc(n.fim),q=n.lancamentos.filter(l=>!l.na).length;
+ if(publicar){const c=await publicarPlanilha(buf,f.name,HE_PLAN);HE=D;HE_SRC='publicado';draw();return 'Horas extras enviadas ('+c+'): '+f.name+' · '+per+' · '+q+' lançamentos. Fica online para todos em cerca de 1 minuto.'}
+ HE=juntarHE(null,n);HE_SRC='preview';draw();return 'Prévia (não publicada): '+f.name+' · '+per+' · '+q+' lançamentos.'}
 function heFiltrados(){const q=HF.q.trim().toLowerCase();
  return heL().filter(l=>(!q||String(l.nome||'').toLowerCase().includes(q)||String(l.mat||'').toLowerCase().includes(q))&&(HF.cc==='*'||l.cc===HF.cc)&&(!HF.ini||l.data>=HF.ini)&&(!HF.fim||l.data<=HF.fim))}
-function heRanking(L){const m=new Map();L.forEach(l=>{const k=String(l.mat||l.nome);let o=m.get(k);if(!o)m.set(k,o={mat:l.mat||'',nome:l.nome||'',cc:l.cc||'',h70:0,h100:0,dias:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;if((+l.h70||0)+(+l.h100||0)>0)o.dias.add(l.data)});
+function heRanking(L){const m=new Map();L.filter(l=>!l.na).forEach(l=>{const k=String(l.mat||l.nome);let o=m.get(k);if(!o)m.set(k,o={mat:l.mat||'',nome:l.nome||'',cc:l.cc||'',h70:0,h100:0,dias:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;if((+l.h70||0)+(+l.h100||0)>0)o.dias.add(l.data)});
  return [...m.values()].map(o=>Object.assign(o,{tot:o.h70+o.h100,nd:o.dias.size,al:o.h70+o.h100>=HE_LIM,mx:o.h70+o.h100>HE_MAX})).filter(o=>o.tot>0).sort((a,b)=>b.tot-a.tot||String(a.nome).localeCompare(b.nome))}
 function pgHE(){
- const L=heL(),ccs=uniq(L.map(l=>l.cc).filter(Boolean)).sort(),ds=L.map(l=>l.data).filter(Boolean).sort();
- const per=ds.length?dBRc(ds[0])+' a '+dBRc(ds[ds.length-1]):'período ainda não carregado';
- const info=HE?`<b>${esc(HE.arquivo||'horas-extras.json')}</b> · ${per} · ${fmt(L.length)} lançamentos${HE.excluidos?' · '+fmt(HE.excluidos)+' NA excluídos':''}`
-  :'<b>Aguardando a planilha de horas extras</b> · os números aparecem aqui assim que os dados forem publicados';
+ const L=heL(),ccd=new Map(L.map(l=>[l.cc,l.ccd])),ccs=uniq(L.map(l=>l.cc).filter(Boolean)).sort(),ds=L.map(l=>l.data).filter(Boolean).sort();
+ const per=ds.length?dBRc(ds[0])+' a '+dBRc(ds[ds.length-1]):'período ainda não carregado',na=L.filter(l=>l.na).length;
+ const info=HE?`<b>${HE_SRC==='preview'?'Prévia local (não publicada)':esc(HE.fonte||'Horas extras')}</b> · ${per} · ${fmt(L.length-na)} lançamentos${na?' · '+fmt(na)+' NA excluído'+(na>1?'s':''):''}`
+  :'<b>Aguardando a planilha de horas extras</b> · no modo editor use "Abrir planilha" (relatório de marcações PONR060)';
+ const ed=!!ghTok(),dica=ed?'publica para todos':'só mostra aqui (prévia); para publicar entre no modo editor';
  const o=(v,t,c)=>`<option value="${esc(v)}"${v===c?' selected':''}>${esc(t)}</option>`;
  return `<section class="card c12 hetop"><div class="info">${info}</div>
-  <button class="hbtn" type="button" disabled title="Disponível quando o modelo da planilha de horas extras for definido">Selecionar pasta</button>
-  <button class="hbtn dark" type="button" disabled title="Disponível quando o modelo da planilha de horas extras for definido">Abrir planilha</button></section>
+  ${HE_SRC==='preview'?'<button class="hbtn" id="heVolta" type="button">Voltar aos dados publicados</button>':''}
+  ${'showDirectoryPicker' in window?`<button class="hbtn" id="heDir" type="button" title="Pega a planilha de marcações mais recente da pasta: ${dica}">Selecionar pasta</button>`:''}
+  <button class="hbtn dark" id="heAbrir" type="button" title="Relatório de marcações (PONR060): ${dica}">Abrir planilha</button></section>
  <div class="c12 hekpis" id="heKpis"></div>
  <section class="card c12"><div class="hefil">
   <div><label for="heQ">Colaborador</label><input id="heQ" type="search" placeholder="Busque por nome ou matrícula" value="${esc(HF.q)}"></div>
-  <div><label for="heCC">Centro de custo</label><select id="heCC">${o('*','Todos',HF.cc)}${ccs.map(c=>o(c,c,HF.cc)).join('')}</select></div>
+  <div><label for="heCC">Centro de custo</label><select id="heCC">${o('*','Todos',HF.cc)}${ccs.map(c=>o(c,c+(ccd.get(c)?' — '+ccd.get(c):''),HF.cc)).join('')}</select></div>
   <div><label for="heIni">Data inicial</label><input id="heIni" type="date" value="${HF.ini}"></div>
   <div><label for="heFim">Data final</label><input id="heFim" type="date" value="${HF.fim}"></div>
   <div><button class="hbtn" id="heLimpar" type="button">Limpar filtros</button></div></div></section>
@@ -408,17 +463,17 @@ function heVista(){const L=heFiltrados(),R=heRanking(L),al=R.filter(r=>r.al),mx=
    <label class="chk"><input type="checkbox" id="heAl"${HF.alertas?' checked':''}> Somente alertas</label><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
   cols=['Posição','Matrícula','Nome','CC','HE 70%','HE 100%','Total HE','Dias com HE','Alerta'];
   rows=V.map((r,i)=>({al:r.al&&!r.mx,mx:r.mx,lim:r.tot/HE_MAX,c:[i+1,r.mat,r.nome,r.cc,hm(r.h70),hm(r.h100),hm(r.tot),r.nd,r.mx?'Passou '+hm(r.tot-HE_MAX)+' do máximo':r.al?'Alerta · faltam '+hm(HE_MAX-r.tot):'—']}));cab='ranking'}
- else if(HF.vis==='dia'){const m=new Map();L.forEach(l=>{let o=m.get(l.data);if(!o)m.set(l.data,o={data:l.data,h70:0,h100:0,col:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;o.col.add(l.mat||l.nome)});
+ else if(HF.vis==='dia'){const m=new Map();L.filter(l=>!l.na).forEach(l=>{let o=m.get(l.data);if(!o)m.set(l.data,o={data:l.data,h70:0,h100:0,col:new Set()});o.h70+=+l.h70||0;o.h100+=+l.h100||0;o.col.add(l.mat||l.nome)});
   head=`<div class="hehead"><div class="tt"><h3>Horas extras por dia</h3><p>Soma das horas lançadas em cada dia do período filtrado.</p></div><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
   cols=['Data','Colaboradores','HE 70%','HE 100%','Total HE'];
   rows=[...m.values()].sort((a,b)=>a.data<b.data?-1:1).map(o=>({c:[dBRc(o.data),o.col.size,hm(o.h70),hm(o.h100),hm(o.h70+o.h100)]}));cab='por-dia'}
- else{head=`<div class="hehead"><div class="tt"><h3>Lançamentos</h3><p>Cada linha da planilha de horas extras, dentro dos filtros.</p></div><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
-  cols=['Data','Matrícula','Nome','CC','HE 70%','HE 100%','Total HE'];
-  rows=L.slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:String(a.nome).localeCompare(b.nome)).map(l=>({c:[dBRc(l.data),l.mat,l.nome,l.cc,hm(+l.h70||0),hm(+l.h100||0),hm((+l.h70||0)+(+l.h100||0))]}));cab='lancamentos'}
+ else{head=`<div class="hehead"><div class="tt"><h3>Lançamentos</h3><p>Cada lançamento do relatório, dentro dos filtros. Os marcados NA ficam fora das contas.</p></div><button class="hbtn" id="heExp" type="button">Exportar Excel</button></div>`;
+  cols=['Data','Matrícula','Nome','CC','Evento','HE 70%','HE 100%','Total HE'];
+  rows=L.slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:String(a.nome).localeCompare(b.nome)).map(l=>({na:l.na,c:[dBRc(l.data),l.mat,l.nome,l.cc,l.ev+(l.na?' (excluído)':''),hm(+l.h70||0),hm(+l.h100||0),hm((+l.h70||0)+(+l.h100||0))]}));cab='lancamentos'}
  const num=c=>/^(Posição|HE|Total|Dias|Colaboradores)/.test(c),it=c=>c==='Total HE';
  const corpo=!HE?vazio('<b>Aguardando dados</b>A tabela será preenchida quando a planilha de horas extras for enviada.')
   :!rows.length?vazio('Nenhum lançamento para os filtros escolhidos.')
-  :`<div class="tw"><table class="hetab"><thead><tr>${cols.map(c=>`<th${num(c)?' class="n"':''}>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.mx?' class="mx"':r.al?' class="al"':''}>${r.c.map((v,i)=>`<td class="${num(cols[i])?'n':''}${it(cols[i])?' tot':''}${cols[i]==='Alerta'?' alc':''}">${esc(v)}${it(cols[i])&&r.lim!=null?`<span class="helim" title="${Math.round(r.lim*100)}% do máximo de ${HE_MAX}h"><i style="width:${Math.min(100,r.lim*100).toFixed(0)}%;background:${r.mx?C.red:r.al?C.amber:C.teal2}"></i></span>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  :`<div class="tw"><table class="hetab"><thead><tr>${cols.map(c=>`<th${num(c)?' class="n"':''}>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.mx?' class="mx"':r.al?' class="al"':r.na?' class="na"':''}>${r.c.map((v,i)=>`<td class="${num(cols[i])?'n':''}${it(cols[i])?' tot':''}${cols[i]==='Alerta'?' alc':''}">${esc(v)}${it(cols[i])&&r.lim!=null?`<span class="helim" title="${Math.round(r.lim*100)}% do máximo de ${HE_MAX}h"><i style="width:${Math.min(100,r.lim*100).toFixed(0)}%;background:${r.mx?C.red:r.al?C.amber:C.teal2}"></i></span>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  $('#heLista').innerHTML=head+corpo;
  const ex=$('#heExp');ex.disabled=!HE||!rows.length;ex.onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([cols,...rows.map(r=>r.c)]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Horas extras');XLSX.writeFile(wb,'horas-extras-'+cab+'.xlsx')};
  const a=$('#heAl');if(a)a.onchange=()=>{HF.alertas=a.checked;heVista()}}
@@ -429,6 +484,10 @@ function heLigar(){let t;
  $('#heFim').onchange=e=>{HF.fim=e.target.value;heVista()};
  $('#heLimpar').onclick=()=>{Object.assign(HF,{q:'',cc:'*',ini:'',fim:'',alertas:false});draw()};
  $('#heSub').querySelectorAll('button').forEach(b=>b.onclick=()=>{HF.vis=b.dataset.v;$('#heSub').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));heVista()});
+ const roda=async(fn)=>{try{toast(await fn())}catch(e){if(e&&e.name==='AbortError')return;console.error(e);toast('Não consegui ler: '+(e.message||e))}};
+ const ab=$('#heAbrir');if(ab)ab.onclick=()=>{const i=$('#arqHE');i.value='';i.onchange=()=>{const f=i.files[0];if(f)roda(async()=>{toast('Lendo '+f.name+'...');const buf=await f.arrayBuffer();return usarHE(f,buf,lerHE(buf),!!ghTok())})};i.click()};
+ const dr=$('#heDir');if(dr)dr.onclick=()=>roda(async()=>{const d=await showDirectoryPicker({id:'npe-frotakm-he',mode:'read'});const x=await maisNovaDaPasta(d);return usarHE(x.f,x.buf,x.n,!!ghTok())});
+ const vt=$('#heVolta');if(vt)vt.onclick=()=>{HE_SRC='';HE=null;HE_TXT='';HE_TAG='';draw();carregarHE()};
  heVista()}
 
 /* ---------- página: Visão Geral ---------- */
@@ -581,10 +640,10 @@ async function publicar(txt){let sha;
    O GitHub (Actions) gera o dados.json a partir dela, então há uma fonte só e o painel de todos atualiza junto. */
 const PLAN_ARQ='planilha/Planilha_KM.xlsx';
 function b64bin(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
-async function publicarPlanilha(buf,nome){let sha;
- try{sha=(await gh('/contents/'+PLAN_ARQ+'?ref='+GH.branch)).sha}catch(e){if(e.status!==404)throw e}
+async function publicarPlanilha(buf,nome,dest=PLAN_ARQ){let sha;
+ try{sha=(await gh('/contents/'+dest+'?ref='+GH.branch)).sha}catch(e){if(e.status!==404)throw e}
  const corpo={message:'['+APP.nome+' v'+APP.versao+'] Planilha enviada pelo navegador ('+nome+')',content:b64bin(buf),branch:GH.branch};if(sha)corpo.sha=sha;
- return (await gh('/contents/'+PLAN_ARQ,{method:'PUT',body:JSON.stringify(corpo)})).commit.sha.slice(0,7)}
+ return (await gh('/contents/'+dest,{method:'PUT',body:JSON.stringify(corpo)})).commit.sha.slice(0,7)}
 const dlg=$('#tokDlg');
 $('#pubEntrar').onclick=()=>{$('#tokRepo').textContent=GH.repo;$('#tokIn').value='';$('#tokErr').hidden=true;dlg.showModal()};
 $('#tokCancel').onclick=()=>dlg.close();
@@ -625,7 +684,8 @@ async function publicarArquivo(f){
  const c=await publicarPlanilha(buf,f.name);load(D,'publicado');irSem(ls[ls.length-1]); // mostra já aqui; o dados.json oficial chega em ~1 min
  return 'Planilha enviada ('+c+'): '+f.name+' · '+ls.join(', ')+'. Fica online para todos em cerca de 1 minuto.'}
 const updBtn=$('#updNow');
-updBtn.onclick=async e=>{if(updBtn.disabled||!ghTok())return; // só no modo editorupdBtn.disabled=true;updBtn.classList.add('girando');
+updBtn.onclick=async e=>{if(updBtn.disabled||!ghTok())return; // só no modo editor
+ updBtn.disabled=true;updBtn.classList.add('girando');
  try{let msg;
   let f;
   if('showOpenFilePicker' in window)f=await arquivoLembrado(e.shiftKey);else f=await pedirArquivo();

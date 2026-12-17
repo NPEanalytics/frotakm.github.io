@@ -17,6 +17,7 @@ Dashboard de acompanhamento semanal de quilometragem da frota.
 | 1.17.0 | Cartão **Controle de franquia de KM**: amarelo a partir de 80% da franquia do mês (quase passando), vermelho acima de 100% (passou); franquia vazia na aba DADOS = sem limite, sempre OK |
 | 1.18.0 | Responsividade: tela cheia só em telas ≥ 1200×800 e com altura mínima nos gráficos (se não couber, a página rola); no celular as barras por veículo ficam deitadas |
 | 1.19.0 | Horas Extras: alerta (amarelo) a partir de 55h e máximo de 60h (vermelho, acima do limite), com barra de uso do limite no ranking |
+| 1.20.0 | Horas Extras lê o **relatório de marcações (PONR060)**, enviado manualmente pelo site ("Abrir planilha" ou "Selecionar pasta", no modo editor); o GitHub junta cada relatório novo ao histórico em `horas-extras.json` |
 | 1.12.0 | Novo ícone (velocímetro no azul NPE #324587) na aba, no celular e no cabeçalho; ícones antigos substituídos |
 | 1.11.0 | Painel nunca volta para dados mais antigos (cache do site); recarrega sozinho quando sai versão nova, mantendo os filtros; botão azul envia a planilha (mesmo caminho do PC) |
 | 1.9.1 | Sai a opção "Trocar o Excel do botão Atualizar agora"; o "Atualizar dados" passa a definir o arquivo do botão azul |
@@ -56,14 +57,19 @@ Aparece na barra das abas só no modo editor. Lê o Excel deste PC e envia a pla
 
 ## Aba Horas Extras
 
-Layout pronto, aguardando a planilha. Os dados virão de `horas-extras.json` (ao lado do `index.html`):
+Fonte: **relatório de marcações do ponto (PONR060)**, sempre uma planilha nova no mesmo modelo, enviada **manualmente**
+pelo site (o `.cmd` do PC cuida só da planilha de KM):
 
-```json
-{"app":"npe-frotakm","tipo":"horas-extras","arquivo":"HE.xlsx","excluidos":13,
- "lancamentos":[{"data":"2026-11-21","mat":"123456","nome":"Fulano","cc":"CC01","h70":2.5,"h100":0}]}
-```
+1. Entre no **modo editor** (menu ▲).
+2. Na aba **Horas Extras**, clique em **Abrir planilha** (escolhe o arquivo) ou **Selecionar pasta** (pega o relatório mais novo da pasta).
+3. A planilha vai para `planilha/horas-extras/Horas_Extras.xlsx`; o GitHub Actions (`scripts/atualizar_he.py`) gera o `horas-extras.json`.
 
-`h70`/`h100` em horas decimais. No período filtrado: 55h ou mais = alerta (amarelo); acima de 60h = passou do máximo (vermelho).
+Sem login os botões só mostram uma prévia local, sem publicar.
+
+Leitura: aba *Parametros* (Data Inicial/Final = período) e aba *Marcações* (Matricula, Nome, C.Custo, Data dd/mm, evento, Horas HHH:MM).
+Evento com "100%" = HE 100%, os demais = HE 70%; evento terminado em "NA" fica fora das contas.
+Cada relatório novo substitui o mesmo período e centro de custo no histórico; períodos anteriores ficam.
+Alerta: 55h ou mais no período filtrado (amarelo); máximo 60h (acima: vermelho).
 
 ## Instalar como aplicativo (PWA)
 
