@@ -1,7 +1,7 @@
 {
  "app": "npe-frotakm",
  "versao": "1.24.0",
- "atualizado": "2026-12-17T17:37:15Z",
+ "atualizado": "2026-12-18T00:58:13Z",
  "cadastro": [
   {
    "placa": "TWY4G95",
@@ -341,16 +341,6 @@
      "fq": 3000
     },
     {
-     "placa": "TEA8E66",
-     "resp": "MATIAS / VICENTE",
-     "ki": 79202,
-     "kf": 113758,
-     "obs": "KM diferentes entre os motoristas desta placa: confira a planilha",
-     "conf": "",
-     "fq": 3000,
-     "div": true
-    },
-    {
      "placa": "TCE9C96",
      "resp": "UENIO / LEANDRO",
      "ki": 84949,
@@ -371,6 +361,15 @@
     {
      "placa": "TXK2E53",
      "resp": "NILTON",
+     "ki": 112724,
+     "kf": 113758,
+     "obs": "",
+     "conf": "",
+     "fq": 3000
+    },
+    {
+     "placa": "TEA8E66",
+     "resp": "MATIAS",
      "ki": 112724,
      "kf": 113758,
      "obs": "",
